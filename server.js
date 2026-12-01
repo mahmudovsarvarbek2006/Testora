@@ -348,13 +348,14 @@ const botTexts = {
 
 function getStartKeyboard(lang = "uz") {
   const t = botTexts[lang] || botTexts.uz;
+  const localizedUrl = `${WEBAPP_URL}/?lang=${lang}`;
   return {
     inline_keyboard: [
       [
-        { text: t.openApp, web_app: { url: WEBAPP_URL } }
+        { text: t.openApp, web_app: { url: localizedUrl } }
       ],
       [
-        { text: t.openBrowser, url: WEBAPP_URL }
+        { text: t.openBrowser, url: localizedUrl }
       ],
       [
         { text: "🇺🇿 O'Z", callback_data: "lang_uz" },
