@@ -381,7 +381,18 @@
     <!-- 5. KOD KIRITISH OYNASI -->
     <div id="screen-start" class="card hidden">
         <h3 style="margin-top:0" data-t="enterCodeTitle">Test kodini kiriting</h3>
-        <input type="number" id="inputTestCode" autocomplete="off" placeholder="123456" style="margin-bottom:14px; text-align:center; font-size:22px; font-weight:800; letter-spacing:2px;">
+        <input
+            type="text"
+            id="inputTestCode"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="6"
+            autocomplete="off"
+            placeholder="123456"
+            oninput="this.value = this.value.replace(/\D/g, '').slice(0, 6)"
+            onkeydown="if(event.key==='Enter'){ event.preventDefault(); fetchAndStartTest(); }"
+            style="margin-bottom:14px; text-align:center; font-size:22px; font-weight:800; letter-spacing:4px;"
+        >
         <button class="btn btn-primary" onclick="fetchAndStartTest()" data-t="startTestBtn">▶️ Testni boshlash</button>
     </div>
 
@@ -640,6 +651,10 @@ function showScreen(id) {
     document.getElementById(id).classList.remove('hidden');
     document.getElementById('homeBtn').classList.toggle('hidden', id === 'screen-home');
     document.getElementById('homeControls').classList.toggle('hidden', id !== 'screen-home');
+    if (id === 'screen-start') {
+        const codeInput = document.getElementById('inputTestCode');
+        if (codeInput) setTimeout(() => codeInput.focus(), 50);
+    }
 }
 
 async function confirmGoHome() {
@@ -1170,8 +1185,9 @@ function shuffleArray(arr) {
 }
 
 async function fetchAndStartTest() {
-    const code = document.getElementById('inputTestCode').value.trim();
+    const code = document.getElementById('inputTestCode').value.replace(/\D/g, '').trim();
     if (!code) return showToast("Iltimos, test kodini kiriting!", "error");
+    if (code.length < 6) return showToast("6 xonali test kodini to‘liq kiriting!", "error");
 
     try {
         const res = await fetch(`/api/test/${code}`);
