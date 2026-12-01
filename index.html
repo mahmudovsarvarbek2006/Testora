@@ -277,7 +277,7 @@
         <form autocomplete="off" onsubmit="return false;">
             <div class="form-group">
                 <label data-t="testNameLabel">Test nomi</label>
-                <input type="text" id="testTitle" name="t_name_no_auto" autocomplete="off" class="enter-next" placeholder="Masalan: Matematika 1-variant" oninput="this.classList.remove('input-error')">
+                <input type="text" id="testTitle" name="t_name_no_auto" autocomplete="off" class="enter-next" oninput="this.classList.remove('input-error')">
             </div>
 
             <div class="form-grid-2">
@@ -435,7 +435,7 @@ const translations = {
         setupTitle: "Test sozlamalari",
         setupSub: "Asosiy parametrlarni kiriting va usulni tanlang",
         testNameLabel: "Test nomi",
-        testNamePlaceholder: "Masalan: Matematika 1-variant",
+        testNamePlaceholder: "",
         totalCountLabel: "Jami savollar",
         solveCountLabel: "Nechtadan ishlanadi",
         timeLabel: "Vaqt (daqiqa)",
@@ -480,7 +480,7 @@ const translations = {
         setupTitle: "Настройки теста",
         setupSub: "Укажите основные параметры и выберите способ ввода",
         testNameLabel: "Название теста",
-        testNamePlaceholder: "Например: Математика 1 вариант",
+        testNamePlaceholder: "",
         totalCountLabel: "Всего вопросов",
         solveCountLabel: "Сколько решать",
         timeLabel: "Время (минут)",
@@ -525,7 +525,7 @@ const translations = {
         setupTitle: "Test Settings",
         setupSub: "Enter basic parameters and choose input method",
         testNameLabel: "Test Title",
-        testNamePlaceholder: "For example: Mathematics Variant 1",
+        testNamePlaceholder: "",
         totalCountLabel: "Total Questions",
         solveCountLabel: "Questions to Solve",
         timeLabel: "Time (minutes)",
@@ -637,8 +637,8 @@ function setLang(lang) {
         if (translations[lang][key]) el.textContent = translations[lang][key];
     });
     const titleInput = document.getElementById('testTitle');
-    if (titleInput && translations[lang].testNamePlaceholder) {
-        titleInput.placeholder = translations[lang].testNamePlaceholder;
+    if (titleInput) {
+        titleInput.placeholder = translations[lang].testNamePlaceholder || '';
     }
     renderMyTestCard();
 }
