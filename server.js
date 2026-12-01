@@ -101,10 +101,10 @@ async function initDatabase() {
 }
 
 function generateQuizCode() {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const digits = "0123456789";
   let code = "";
   for (let i = 0; i < 6; i++) {
-    code += chars.charAt(Math.floor(Math.random() * chars.length));
+    code += digits.charAt(Math.floor(Math.random() * digits.length));
   }
   return code;
 }
@@ -279,15 +279,15 @@ app.post("/api/save-test", async (req, res) => {
     const cleanSolveCount = Math.max(1, Math.min(Number(solveCount) || cleanQuestions.length, cleanQuestions.length));
     const cleanTimeMinutes = Math.max(1, Number(timeMinutes) || 30);
 
-    let code = String(existingCode || "").trim().toUpperCase();
-    if (!code) {
+    let code = String(existingCode || "").replace(/\D/g, "").slice(0, 6);
+    if (code.length !== 6) {
       code = generateQuizCode();
       if (useMongo && QuizModel) {
         while (await QuizModel.findOne({ code })) {
           code = generateQuizCode();
         }
       } else {
-        while (localDb.quizzes.some((q) => String(q.code).toUpperCase() === code)) {
+        while (localDb.quizzes.some((q) => String(q.code) === code)) {
           code = generateQuizCode();
         }
       }
@@ -314,7 +314,7 @@ app.post("/api/save-test", async (req, res) => {
       return res.json({ ok: true, success: true, code: saved.code, quiz: saved, test: saved });
     }
 
-    const idx = localDb.quizzes.findIndex((q) => String(q.code).toUpperCase() === code);
+    const idx = localDb.quizzes.findIndex((q) => String(q.code) === code);
     const localRecord = {
       ...docData,
       updatedAt: new Date().toISOString(),
