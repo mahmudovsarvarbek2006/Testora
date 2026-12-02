@@ -11,11 +11,17 @@ const BOT_TOKEN = process.env.BOT_TOKEN;
 const MONGODB_URI = process.env.MONGODB_URI;
 const WEBAPP_URL = "https://testora-i2yy.onrender.com";
 
-const DB_FILE = path.join(__dirname, "database.json");
-const upload = multer({ storage: multer.memoryStorage() });
+const MAX_QUESTIONS = 300;
+const AUTO_DELETE_DAYS = 30; // 30 kundan keyin foydalanilmagan test avtomatik bazadan o'chadi
 
-app.use(express.json({ limit: "15mb" }));
-app.use(express.urlencoded({ extended: true, limit: "15mb" }));
+const DB_FILE = path.join(__dirname, "database.json");
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 } // Maksimal fayl hajmi: 10 MB
+});
+
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 let mongoose = null;
@@ -72,7 +78,11 @@ async function initDatabase() {
         showEndMistakes: { type: Boolean, default: true },
         showInstantAnswer: { type: Boolean, default: false },
         questions: { type: Array, default: [] },
-        createdAt: { type: Date, default: Date.now }
+        lastActiveAt: {
+          type: Date,
+          default: Date.now,
+          expires: AUTO_DELETE_DAYS * 24 * 60 * 60
+        }
       },
       { timestamps: true }
     );
@@ -84,7 +94,11 @@ async function initDatabase() {
         score: { type: Number, required: true },
         total: { type: Number, required: true },
         answers: { type: Array, default: [] },
-        submittedAt: { type: Date, default: Date.now }
+        submittedAt: {
+          type: Date,
+          default: Date.now,
+          expires: AUTO_DELETE_DAYS * 24 * 60 * 60
+        }
       },
       { timestamps: true }
     );
@@ -275,6 +289,14 @@ app.post("/api/save-test", async (req, res) => {
       });
     }
 
+    if (cleanQuestions.length > MAX_QUESTIONS) {
+      return res.status(400).json({
+        ok: false,
+        success: false,
+        message: `Maksimal savollar soni ${MAX_QUESTIONS} ta! Sizda ${cleanQuestions.length} ta savol kiritilgan.`
+      });
+    }
+
     const cleanOwner = String(ownerId || "local_guest").trim() || "local_guest";
     const cleanSolveCount = Math.max(1, Math.min(Number(solveCount) || cleanQuestions.length, cleanQuestions.length));
     const cleanTimeMinutes = Math.max(1, Number(timeMinutes) || 30);
@@ -302,7 +324,8 @@ app.post("/api/save-test", async (req, res) => {
       timeMinutes: cleanTimeMinutes,
       showEndMistakes: showEndMistakes !== false,
       showInstantAnswer: Boolean(showInstantAnswer),
-      questions: cleanQuestions
+      questions: cleanQuestions,
+      lastActiveAt: new Date()
     };
 
     if (useMongo && QuizModel) {
@@ -342,7 +365,12 @@ app.get("/api/test/:code", async (req, res) => {
     }
 
     if (useMongo && QuizModel) {
-      const quiz = await QuizModel.findOne({ code }).lean();
+      // Test ishlanganda uning 30 kunlik faollik muddati yangilanadi
+      const quiz = await QuizModel.findOneAndUpdate(
+        { code },
+        { $set: { lastActiveAt: new Date() } },
+        { new: true }
+      ).lean();
       if (!quiz) {
         return res.status(404).json({ ok: false, success: false, message: "Bunday kodli test topilmadi." });
       }
@@ -416,6 +444,14 @@ async function handleImportedFileUpload(req, res) {
       });
     }
 
+    if (questions.length > MAX_QUESTIONS) {
+      return res.status(400).json({
+        ok: false,
+        success: false,
+        message: `Faylda ${questions.length} ta savol bor. Maksimal ruxsat etilgan son: ${MAX_QUESTIONS} ta!`
+      });
+    }
+
     res.json({ ok: true, success: true, questions });
   } catch (err) {
     console.error("Fayldan import qilishda xato:", err);
@@ -425,125 +461,6 @@ async function handleImportedFileUpload(req, res) {
 
 app.post("/api/import-file", upload.single("file"), handleImportedFileUpload);
 app.post("/api/import-questions", upload.single("file"), handleImportedFileUpload);
-
-app.post("/api/quizzes", async (req, res) => {
-  try {
-    const { title, description, questions } = req.body;
-    if (!title || !Array.isArray(questions) || questions.length === 0) {
-      return res.status(400).json({ error: "Test nomi va kamida bitta savol majburiy." });
-    }
-
-    let code = generateQuizCode();
-    if (useMongo && QuizModel) {
-      while (await QuizModel.findOne({ code })) {
-        code = generateQuizCode();
-      }
-      const created = await QuizModel.create({
-        code,
-        title: title.trim(),
-        description: (description || "").trim(),
-        questions
-      });
-      return res.json({ ok: true, code: created.code, quiz: created });
-    }
-
-    while (localDb.quizzes.some((q) => q.code === code)) {
-      code = generateQuizCode();
-    }
-    const quiz = {
-      code,
-      title: title.trim(),
-      description: (description || "").trim(),
-      questions,
-      createdAt: new Date().toISOString()
-    };
-    localDb.quizzes.push(quiz);
-    saveLocalDb(localDb);
-    return res.json({ ok: true, code: quiz.code, quiz });
-  } catch (err) {
-    console.error("Test yaratishda xato:", err);
-    res.status(500).json({ error: "Testni saqlashda xatolik yuz berdi." });
-  }
-});
-
-app.get("/api/quizzes/:code", async (req, res) => {
-  try {
-    const code = (req.params.code || "").trim().toUpperCase();
-    if (!code) {
-      return res.status(400).json({ error: "Test kodi kiritilmagan." });
-    }
-
-    if (useMongo && QuizModel) {
-      const quiz = await QuizModel.findOne({ code }).lean();
-      if (!quiz) return res.status(404).json({ error: "Bunday kodli test topilmadi." });
-      return res.json({ ok: true, quiz });
-    }
-
-    const quiz = localDb.quizzes.find((q) => q.code.toUpperCase() === code);
-    if (!quiz) return res.status(404).json({ error: "Bunday kodli test topilmadi." });
-    return res.json({ ok: true, quiz });
-  } catch (err) {
-    console.error("Testni olishda xato:", err);
-    res.status(500).json({ error: "Testni yuklashda xatolik yuz berdi." });
-  }
-});
-
-app.post("/api/results", async (req, res) => {
-  try {
-    const { quizCode, userName, score, total, answers } = req.body;
-    const normalizedCode = (quizCode || "").trim().toUpperCase();
-    if (!normalizedCode || typeof score !== "number" || typeof total !== "number") {
-      return res.status(400).json({ error: "Natija ma'lumotlari to'liq emas." });
-    }
-
-    const cleanName = (userName || "Foydalanuvchi").trim() || "Foydalanuvchi";
-
-    if (useMongo && ResultModel) {
-      const saved = await ResultModel.create({
-        quizCode: normalizedCode,
-        userName: cleanName,
-        score,
-        total,
-        answers: Array.isArray(answers) ? answers : []
-      });
-      return res.json({ ok: true, result: saved });
-    }
-
-    const result = {
-      quizCode: normalizedCode,
-      userName: cleanName,
-      score,
-      total,
-      answers: Array.isArray(answers) ? answers : [],
-      submittedAt: new Date().toISOString()
-    };
-    localDb.results.push(result);
-    saveLocalDb(localDb);
-    return res.json({ ok: true, result });
-  } catch (err) {
-    console.error("Natijani saqlashda xato:", err);
-    res.status(500).json({ error: "Natijani saqlashda xatolik yuz berdi." });
-  }
-});
-
-app.get("/api/results/:code", async (req, res) => {
-  try {
-    const code = (req.params.code || "").trim().toUpperCase();
-    if (useMongo && ResultModel) {
-      const list = await ResultModel.find({ quizCode: code }).sort({ submittedAt: -1 }).lean();
-      return res.json({ ok: true, results: list });
-    }
-
-    const list = localDb.results
-      .filter((r) => r.quizCode.toUpperCase() === code)
-      .slice()
-      .reverse();
-    return res.json({ ok: true, results: list });
-  } catch (err) {
-    console.error("Natijalarni olishda xato:", err);
-    res.status(500).json({ error: "Natijalarni olishda xatolik yuz berdi." });
-  }
-});
 
 const botTexts = {
   uz: {

@@ -219,7 +219,7 @@
         </div>
 
         <strong style="font-size:14px; color:var(--primary);">1. Word (.docx) fayl tuzilishi:</strong>
-        <p style="font-size:12.5px; color:var(--muted); margin:4px 0;">To‘g‘ri javob oldiga <b>*</b> yoki <b>+</b> belgisini qo‘ying:</p>
+        <p style="font-size:12.5px; color:var(--muted); margin:4px 0;">To‘g‘ri javob oldiga <b>*</b> yoki <b>+</b> belgisini qo‘ying (maksimum 300 ta savol):</p>
         <div class="sample-code">
 1. O‘zbekiston poytaxti qaysi shahar?<br>
             A) Samarqand<br>
@@ -234,7 +234,7 @@
         </div>
 
         <strong style="font-size:14px; color:var(--success);">2. Excel (.xlsx) jadval tuzilishi:</strong>
-        <p style="font-size:12.5px; color:var(--muted); margin:4px 0;">6 ta ustundan iborat bo‘lishi kerak (F ustunida to‘g‘ri harf):</p>
+        <p style="font-size:12.5px; color:var(--muted); margin:4px 0;">6 ta ustundan iborat bo‘lishi kerak (maksimum 300 ta savol):</p>
         <div style="overflow-x:auto;">
             <table class="sample-table">
                 <tr><th>A (Savol)</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F (To‘g‘ri)</th></tr>
@@ -282,12 +282,12 @@
 
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label data-t="totalCountLabel">Jami savollar</label>
-                    <input type="number" id="totalCount" name="t_tot_no_auto" autocomplete="off" class="enter-next" placeholder="300" min="1" max="500" oninput="this.classList.remove('input-error')">
+                    <label data-t="totalCountLabel">Jami savollar (maks. 300)</label>
+                    <input type="number" id="totalCount" name="t_tot_no_auto" autocomplete="off" class="enter-next" placeholder="300" min="1" max="300" oninput="this.classList.remove('input-error')">
                 </div>
                 <div class="form-group">
                     <label data-t="solveCountLabel">Nechtadan ishlanadi</label>
-                    <input type="number" id="solveCount" name="t_sol_no_auto" autocomplete="off" class="enter-next" placeholder="25" min="1" max="500" oninput="this.classList.remove('input-error')">
+                    <input type="number" id="solveCount" name="t_sol_no_auto" autocomplete="off" class="enter-next" placeholder="25" min="1" max="300" oninput="this.classList.remove('input-error')">
                 </div>
             </div>
 
@@ -334,7 +334,7 @@
         </div>
 
         <div class="ai-banner">
-            🤖 <strong>AI Super-Paste:</strong> ChatGPT yoki Gemini'dan tuzdirilgan <b>1 ta yoki 50 ta testni birdaniga</b> nusxalab "Savol matni" qatoriga tashlang — hammasi avtomatik variantlarga bo‘linadi!
+            🤖 <strong>AI Super-Paste:</strong> ChatGPT yoki Gemini'dan tuzdirilgan <b>1 ta yoki 50 ta testni birdaniga</b> nusxalab "Savol matni" qatoriga tashlang (maksimum 300 ta savol)!
         </div>
 
         <div id="editorNav" class="nav-grid"></div>
@@ -425,6 +425,8 @@
 </div>
 
 <script>
+const MAX_QUESTIONS = 300;
+
 const translations = {
     uz: {
         home: "Asosiy sahifa",
@@ -436,7 +438,7 @@ const translations = {
         setupSub: "Asosiy parametrlarni kiriting va usulni tanlang",
         testNameLabel: "Test nomi",
         testNamePlaceholder: "",
-        totalCountLabel: "Jami savollar",
+        totalCountLabel: "Jami savollar (maks. 300)",
         solveCountLabel: "Nechtadan ishlanadi",
         timeLabel: "Vaqt (daqiqa)",
         showEndMistakes: "Oxirida xatolarni ko‘rsatish",
@@ -469,7 +471,8 @@ const translations = {
         resultTitle: "Test natijasi",
         retryBtn: "🔄 Qayta ishlash",
         mistakesHeader: "❌ Xato qilingan savollar:",
-        fillAllWarning: "Iltimos, qizil bilan belgilangan maydonlarni to‘ldiring!"
+        fillAllWarning: "Iltimos, qizil bilan belgilangan maydonlarni to‘ldiring!",
+        maxLimitWarning: "Savollar soni maksimum 300 tadan oshmasligi kerak!"
     },
     ru: {
         home: "Главная",
@@ -481,7 +484,7 @@ const translations = {
         setupSub: "Укажите основные параметры и выберите способ ввода",
         testNameLabel: "Название теста",
         testNamePlaceholder: "",
-        totalCountLabel: "Всего вопросов",
+        totalCountLabel: "Всего вопросов (макс. 300)",
         solveCountLabel: "Сколько решать",
         timeLabel: "Время (минут)",
         showEndMistakes: "Показать ошибки в конце",
@@ -514,7 +517,8 @@ const translations = {
         resultTitle: "Результат теста",
         retryBtn: "🔄 Пройти заново",
         mistakesHeader: "❌ Ошибки в вопросах:",
-        fillAllWarning: "Пожалуйста, заполните выделенные красным поля!"
+        fillAllWarning: "Пожалуйста, заполните выделенные красным поля!",
+        maxLimitWarning: "Количество вопросов не должно превышать 300!"
     },
     en: {
         home: "Home",
@@ -526,7 +530,7 @@ const translations = {
         setupSub: "Enter basic parameters and choose input method",
         testNameLabel: "Test Title",
         testNamePlaceholder: "",
-        totalCountLabel: "Total Questions",
+        totalCountLabel: "Total Questions (max 300)",
         solveCountLabel: "Questions to Solve",
         timeLabel: "Time (minutes)",
         showEndMistakes: "Show mistakes at the end",
@@ -559,7 +563,8 @@ const translations = {
         resultTitle: "Test Result",
         retryBtn: "🔄 Retake Test",
         mistakesHeader: "❌ Incorrect Questions:",
-        fillAllWarning: "Please fill in the highlighted fields!"
+        fillAllWarning: "Please fill in the highlighted fields!",
+        maxLimitWarning: "Maximum number of questions allowed is 300!"
     }
 };
 
@@ -763,14 +768,14 @@ function saveActivePlayState() {
             const dr = JSON.parse(savedDraft);
             editingCode = dr.editingCode;
             document.getElementById('testTitle').value = dr.title || '';
-            document.getElementById('totalCount').value = dr.questions ? dr.questions.length : '';
+            document.getElementById('totalCount').value = dr.questions ? Math.min(dr.questions.length, MAX_QUESTIONS) : '';
             document.getElementById('solveCount').value = dr.solveCount || '';
             document.getElementById('timeMinutes').value = dr.timeMinutes || '';
             document.getElementById('optEndMistakes').checked = dr.showEndMistakes !== false;
             document.getElementById('optInstantAnswer').checked = Boolean(dr.showInstantAnswer);
-            questions = dr.questions || [];
+            questions = (dr.questions || []).slice(0, MAX_QUESTIONS);
             if (questions.length > 0) {
-                loadQuestionToForm(dr.currentIndex || 0);
+                loadQuestionToForm(Math.min(dr.currentIndex || 0, questions.length - 1));
                 showScreen('screen-editor');
             }
         } catch (e) {
@@ -844,10 +849,10 @@ function editMyTest() {
     if (!saved) return;
     const test = JSON.parse(saved);
     editingCode = test.code;
-    questions = JSON.parse(JSON.stringify(test.questions));
+    questions = JSON.parse(JSON.stringify(test.questions)).slice(0, MAX_QUESTIONS);
 
     document.getElementById('testTitle').value = test.title;
-    document.getElementById('totalCount').value = test.questions.length;
+    document.getElementById('totalCount').value = questions.length;
     document.getElementById('solveCount').value = test.solveCount;
     document.getElementById('timeMinutes').value = test.timeMinutes;
     document.getElementById('optEndMistakes').checked = test.showEndMistakes;
@@ -917,15 +922,27 @@ function validateSetupFields(requireTotal = true) {
     const timeEl = document.getElementById('timeMinutes');
 
     let valid = true;
+    const totalVal = parseInt(totalEl.value);
+    const solveVal = parseInt(solveEl.value);
+
     if (!titleEl.value.trim()) { titleEl.classList.add('input-error'); valid = false; }
-    if (requireTotal && (!parseInt(totalEl.value) || parseInt(totalEl.value) < 1)) { totalEl.classList.add('input-error'); valid = false; }
-    if (!parseInt(solveEl.value) || parseInt(solveEl.value) < 1) { solveEl.classList.add('input-error'); valid = false; }
+    if (requireTotal && (!totalVal || totalVal < 1)) { totalEl.classList.add('input-error'); valid = false; }
+    if (!solveVal || solveVal < 1) { solveEl.classList.add('input-error'); valid = false; }
     if (!parseInt(timeEl.value) || parseInt(timeEl.value) < 1) { timeEl.classList.add('input-error'); valid = false; }
 
     if (!valid) {
         showToast(translations[currentLang].fillAllWarning, 'error');
+        return false;
     }
-    return valid;
+
+    if ((requireTotal && totalVal > MAX_QUESTIONS) || solveVal > MAX_QUESTIONS) {
+        if (totalVal > MAX_QUESTIONS) totalEl.classList.add('input-error');
+        if (solveVal > MAX_QUESTIONS) solveEl.classList.add('input-error');
+        showToast(translations[currentLang].maxLimitWarning, 'error');
+        return false;
+    }
+
+    return true;
 }
 
 function triggerFileImport(acceptExt) {
@@ -948,6 +965,10 @@ async function handleFileSelected(e) {
         const data = await res.json();
         if (!res.ok || !data.success) return showToast(data.message || "Faylni o‘qib bo‘lmadi!", 'error');
 
+        if (data.questions.length > MAX_QUESTIONS) {
+            return showToast(`Faylda ${data.questions.length} ta savol bor. Maksimal ${MAX_QUESTIONS} tagacha yuklash mumkin!`, 'error');
+        }
+
         questions = data.questions;
         document.getElementById('totalCount').value = questions.length;
         currentIndex = 0;
@@ -962,7 +983,7 @@ async function handleFileSelected(e) {
 
 function initManualEditor() {
     if (!validateSetupFields(true)) return;
-    const total = parseInt(document.getElementById('totalCount').value);
+    const total = Math.min(parseInt(document.getElementById('totalCount').value), MAX_QUESTIONS);
 
     if (questions.length < total) {
         const extra = Array.from({ length: total - questions.length }, () => ({
@@ -1090,6 +1111,10 @@ function handleSmartPaste(e) {
 
     if (blocks.length >= 1) {
         e.preventDefault();
+        if (currentIndex + blocks.length > MAX_QUESTIONS) {
+            showToast(`Maksimal savollar soni ${MAX_QUESTIONS} ta! Bu matnni qo‘shsangiz limitdan oshib ketadi.`, "error");
+            return;
+        }
         if (blocks.length === 1) {
             questions[currentIndex] = blocks[0];
             loadQuestionToForm(currentIndex);
@@ -1116,6 +1141,11 @@ function handleSmartPaste(e) {
 async function finishAndPublishTest() {
     if (isSavingTest) return;
     saveCurrentQuestion(false);
+
+    if (questions.length > MAX_QUESTIONS) {
+        showToast(translations[currentLang].maxLimitWarning, 'error');
+        return;
+    }
 
     const incomplete = questions.findIndex(item => !item.q.trim() || item.opts.some(o => !o.trim()) || item.correct === null);
     if (incomplete !== -1) {
