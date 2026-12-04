@@ -10,7 +10,7 @@ const PORT = process.env.PORT || 10000;
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const MONGODB_URI = process.env.MONGODB_URI;
 const WEBAPP_URL = process.env.WEBAPP_URL || "https://testora-i2yy.onrender.com";
-const BRAND_NAME = "SinovHub";
+const BRAND_NAME = "Testora Quiz";
 
 const MAX_QUESTIONS = 300;
 const AUTO_DELETE_DAYS = 30;
@@ -514,7 +514,7 @@ app.post("/api/import-questions", upload.single("file"), handleImportedFileUploa
 const botTexts = {
   uz: {
     welcome:
-      `Assalomu alaykum! ${BRAND_NAME} test platformasiga xush kelibsiz.\n\n` +
+      `Assalomu alaykum! ${BRAND_NAME} platformasiga xush kelibsiz.\n\n` +
       `Test tuzish yoki 6 xonali kod orqali test ishlash uchun quyidagi tugmalardan foydalaning. ` +
       `Tilni o'zgartirish uchun pastdagi til tugmalarini bosing:`,
     openApp: `🚀 ${BRAND_NAME} Web App`,
@@ -523,7 +523,7 @@ const botTexts = {
   },
   ru: {
     welcome:
-      `Здравствуйте! Добро пожаловать на платформу тестов ${BRAND_NAME}.\n\n` +
+      `Здравствуйте! Добро пожаловать на платформу ${BRAND_NAME}.\n\n` +
       `Используйте кнопки ниже, чтобы создать тест или пройти его по 6-значному коду. ` +
       `Чтобы сменить язык, нажмите кнопку языка ниже:`,
     openApp: `🚀 ${BRAND_NAME} Web App`,
@@ -532,7 +532,7 @@ const botTexts = {
   },
   en: {
     welcome:
-      `Hello! Welcome to the ${BRAND_NAME} test platform.\n\n` +
+      `Hello! Welcome to the ${BRAND_NAME} platform.\n\n` +
       `Use the buttons below to create a test or take one using a 6-digit code. ` +
       `Tap a language button below to switch language:`,
     openApp: `🚀 ${BRAND_NAME} Web App`,
