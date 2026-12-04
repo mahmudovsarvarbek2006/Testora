@@ -9,15 +9,16 @@ const app = express();
 const PORT = process.env.PORT || 10000;
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const MONGODB_URI = process.env.MONGODB_URI;
-const WEBAPP_URL = "https://testora-i2yy.onrender.com";
+const WEBAPP_URL = process.env.WEBAPP_URL || "https://testora-i2yy.onrender.com";
+const BRAND_NAME = "SinovHub";
 
 const MAX_QUESTIONS = 300;
-const AUTO_DELETE_DAYS = 30; // 30 kundan keyin foydalanilmagan test avtomatik bazadan o'chadi
+const AUTO_DELETE_DAYS = 30;
 
 const DB_FILE = path.join(__dirname, "database.json");
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 } // Maksimal fayl hajmi: 10 MB
+  limits: { fileSize: 10 * 1024 * 1024 }
 });
 
 app.use(express.json({ limit: "10mb" }));
@@ -231,6 +232,45 @@ function parseQuestionsFromSheetRows(rows) {
   return parsed;
 }
 
+async function telegramRequest(method, payload) {
+  if (!BOT_TOKEN) return { ok: false, reason: "BOT_TOKEN yo'q" };
+  try {
+    const resp = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    return await resp.json();
+  } catch (err) {
+    console.error("Telegram API so'rov xatosi:", err.message);
+    return { ok: false, reason: err.message };
+  }
+}
+
+async function sendTestCodeNotification(ownerId, quiz) {
+  const numericChatId = String(ownerId || "").trim();
+  if (!/^\d+$/.test(numericChatId) || !BOT_TOKEN) {
+    return false;
+  }
+
+  const messageText = [
+    `✅ ${BRAND_NAME} — Yangi test jamlanmasi tayyor!`,
+    ``,
+    `📌 Test nomi: ${quiz.title}`,
+    `🔑 Test kodi: ${quiz.code}`,
+    `📝 Savollar: ${quiz.solveCount} / ${quiz.questions.length} ta`,
+    `⏱ Vaqt: ${quiz.timeMinutes} daqiqa`,
+    ``,
+    `Ushbu 6 xonali kodni test ishlovchilarga yuboring.`
+  ].join("\n");
+
+  const result = await telegramRequest("sendMessage", {
+    chat_id: numericChatId,
+    text: messageText
+  });
+  return Boolean(result && result.ok);
+}
+
 app.get("/api/health", (req, res) => {
   res.json({
     ok: true,
@@ -328,29 +368,39 @@ app.post("/api/save-test", async (req, res) => {
       lastActiveAt: new Date()
     };
 
+    let savedRecord = null;
+
     if (useMongo && QuizModel) {
-      const saved = await QuizModel.findOneAndUpdate(
+      savedRecord = await QuizModel.findOneAndUpdate(
         { code },
         { $set: docData },
         { upsert: true, new: true, setDefaultsOnInsert: true }
       ).lean();
-      return res.json({ ok: true, success: true, code: saved.code, quiz: saved, test: saved });
-    }
-
-    const idx = localDb.quizzes.findIndex((q) => String(q.code) === code);
-    const localRecord = {
-      ...docData,
-      updatedAt: new Date().toISOString(),
-      createdAt: idx >= 0 ? localDb.quizzes[idx].createdAt : new Date().toISOString()
-    };
-    if (idx >= 0) {
-      localDb.quizzes[idx] = localRecord;
     } else {
-      localDb.quizzes.push(localRecord);
+      const idx = localDb.quizzes.findIndex((q) => String(q.code) === code);
+      savedRecord = {
+        ...docData,
+        updatedAt: new Date().toISOString(),
+        createdAt: idx >= 0 ? localDb.quizzes[idx].createdAt : new Date().toISOString()
+      };
+      if (idx >= 0) {
+        localDb.quizzes[idx] = savedRecord;
+      } else {
+        localDb.quizzes.push(savedRecord);
+      }
+      saveLocalDb(localDb);
     }
-    saveLocalDb(localDb);
 
-    return res.json({ ok: true, success: true, code: localRecord.code, quiz: localRecord, test: localRecord });
+    const sentToBot = await sendTestCodeNotification(cleanOwner, savedRecord);
+
+    return res.json({
+      ok: true,
+      success: true,
+      code: savedRecord.code,
+      sentToBot,
+      quiz: savedRecord,
+      test: savedRecord
+    });
   } catch (err) {
     console.error("Testni saqlashda xato:", err);
     res.status(500).json({ ok: false, success: false, message: "Testni saqlashda xatolik yuz berdi." });
@@ -365,7 +415,6 @@ app.get("/api/test/:code", async (req, res) => {
     }
 
     if (useMongo && QuizModel) {
-      // Test ishlanganda uning 30 kunlik faollik muddati yangilanadi
       const quiz = await QuizModel.findOneAndUpdate(
         { code },
         { $set: { lastActiveAt: new Date() } },
@@ -465,37 +514,46 @@ app.post("/api/import-questions", upload.single("file"), handleImportedFileUploa
 const botTexts = {
   uz: {
     welcome:
-      "Assalomu alaykum! Testora platformasiga xush kelibsiz.\n\nTest tuzish yoki 6 xonali kod orqali test ishlash uchun quyidagi tugmalardan foydalaning. Tilni o'zgartirish uchun pastdagi til tugmalarini bosing:",
-    openApp: "🚀 Testora Web App",
+      `Assalomu alaykum! ${BRAND_NAME} test platformasiga xush kelibsiz.\n\n` +
+      `Test tuzish yoki 6 xonali kod orqali test ishlash uchun quyidagi tugmalardan foydalaning. ` +
+      `Tilni o'zgartirish uchun pastdagi til tugmalarini bosing:`,
+    openApp: `🚀 ${BRAND_NAME} Web App`,
     openBrowser: "🌐 Brauzerda ochish",
     langChanged: "Til o'zbek tiliga o'zgartirildi."
   },
   ru: {
     welcome:
-      "Здравствуйте! Добро пожаловать на платформу Testora.\n\nИспользуйте кнопки ниже, чтобы создать тест или пройти его по 6-значному коду. Чтобы сменить язык, нажмите кнопку языка ниже:",
-    openApp: "🚀 Testora Web App",
+      `Здравствуйте! Добро пожаловать на платформу тестов ${BRAND_NAME}.\n\n` +
+      `Используйте кнопки ниже, чтобы создать тест или пройти его по 6-значному коду. ` +
+      `Чтобы сменить язык, нажмите кнопку языка ниже:`,
+    openApp: `🚀 ${BRAND_NAME} Web App`,
     openBrowser: "🌐 Открыть в браузере",
     langChanged: "Язык изменён на русский."
   },
   en: {
     welcome:
-      "Hello! Welcome to the Testora platform.\n\nUse the buttons below to create a test or take one using a 6-digit code. Tap a language button below to switch language:",
-    openApp: "🚀 Testora Web App",
+      `Hello! Welcome to the ${BRAND_NAME} test platform.\n\n` +
+      `Use the buttons below to create a test or take one using a 6-digit code. ` +
+      `Tap a language button below to switch language:`,
+    openApp: `🚀 ${BRAND_NAME} Web App`,
     openBrowser: "🌐 Open in browser",
     langChanged: "Language switched to English."
   }
 };
 
-function getStartKeyboard(lang = "uz") {
+function getStartKeyboard(lang = "uz", userId = "") {
   const t = botTexts[lang] || botTexts.uz;
-  const localizedUrl = `${WEBAPP_URL}/?lang=${lang}`;
+  const webAppUrl = `${WEBAPP_URL}/?lang=${encodeURIComponent(lang)}`;
+  const uidParam = userId ? `&uid=${encodeURIComponent(String(userId))}` : "";
+  const browserUrl = `${WEBAPP_URL}/?lang=${encodeURIComponent(lang)}${uidParam}`;
+
   return {
     inline_keyboard: [
       [
-        { text: t.openApp, web_app: { url: localizedUrl } }
+        { text: t.openApp, web_app: { url: webAppUrl } }
       ],
       [
-        { text: t.openBrowser, url: localizedUrl }
+        { text: t.openBrowser, url: browserUrl }
       ],
       [
         { text: "🇺🇿 O'Z", callback_data: "lang_uz" },
@@ -506,28 +564,20 @@ function getStartKeyboard(lang = "uz") {
   };
 }
 
-async function telegramRequest(method, payload) {
-  if (!BOT_TOKEN) return;
-  await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  });
-}
-
 app.post("/webhook", async (req, res) => {
   try {
     const update = req.body;
 
     if (update.message && update.message.text) {
       const chatId = update.message.chat.id;
+      const fromId = update.message.from?.id || chatId;
       const text = update.message.text.trim();
 
       if (text === "/start") {
         await telegramRequest("sendMessage", {
           chat_id: chatId,
           text: botTexts.uz.welcome,
-          reply_markup: getStartKeyboard("uz")
+          reply_markup: getStartKeyboard("uz", fromId)
         });
       }
     }
@@ -537,6 +587,7 @@ app.post("/webhook", async (req, res) => {
       const data = cb.data || "";
       const chatId = cb.message?.chat?.id;
       const messageId = cb.message?.message_id;
+      const fromId = cb.from?.id || chatId;
 
       if (data.startsWith("lang_") && chatId && messageId) {
         const lang = data.replace("lang_", "");
@@ -546,7 +597,7 @@ app.post("/webhook", async (req, res) => {
           chat_id: chatId,
           message_id: messageId,
           text: t.welcome,
-          reply_markup: getStartKeyboard(lang)
+          reply_markup: getStartKeyboard(lang, fromId)
         });
 
         await telegramRequest("answerCallbackQuery", {
@@ -569,6 +620,6 @@ app.get("*", (req, res) => {
 
 initDatabase().then(() => {
   app.listen(PORT, () => {
-    console.log(`Testora serveri ${PORT}-portda ishga tushdi.`);
+    console.log(`${BRAND_NAME} serveri ${PORT}-portda ishga tushdi.`);
   });
 });
