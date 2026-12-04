@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>TestoraQuiz — Test Platformasi</title>
+    <title>Testora Quiz</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>
         (function() {
@@ -35,7 +35,7 @@
         html, body {
             margin: 0; padding: 0; width: 100%; min-height: 100vh;
             background: var(--bg); color: var(--text);
-            line-height: 1.5; letter-spacing: normal; word-spacing: 0.04em;
+            line-height: 1.5; letter-spacing: normal; word-spacing: 0.05em;
         }
         body {
             padding: calc(44px + env(safe-area-inset-top, 14px)) 16px 28px 16px;
@@ -64,7 +64,7 @@
             width: 100%; padding: 14px 16px; border: none; border-radius: 12px;
             font-size: 15px; font-weight: 700; cursor: pointer; transition: 0.18s; margin-bottom: 10px;
             display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-            letter-spacing: normal;
+            letter-spacing: normal; word-spacing: 0.04em;
         }
         .btn:last-child { margin-bottom: 0; }
         .btn-primary { background: var(--primary); color: var(--primary-text); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22); }
@@ -84,7 +84,7 @@
         label { display: block; font-size: 13.5px; font-weight: 700; margin-bottom: 6px; color: #334155; }
         input[type="text"], input[type="number"], textarea {
             width: 100%; padding: 12px 14px; border: 1.5px solid var(--border);
-            background: var(--card-sub); color: var(--text); line-height: 1.45;
+            background: var(--card-sub); color: var(--text); line-height: 1.45; word-spacing: 0.04em;
             border-radius: 12px; font-size: 15px; outline: none; transition: 0.18s;
         }
         input:focus, textarea:focus { border-color: var(--primary); background: #ffffff; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
@@ -267,7 +267,7 @@
 
     <!-- 1. ASOSIY SAHIFA -->
     <div id="screen-home" class="card">
-        <h2 style="margin-top:0; margin-bottom:8px;" data-t="welcomeTitle">TestoraQuiz Platformasi</h2>
+        <h2 style="margin-top:0; margin-bottom:8px;" data-t="welcomeTitle">Testora Quiz</h2>
         <p style="color:var(--muted); font-size:14.5px; margin-top:0; margin-bottom:18px;" data-t="welcomeSub">Test tuzing yoki maxsus 6 xonali kod orqali bilimingizni sinang.</p>
         <button class="btn btn-primary" onclick="showScreen('screen-start')" data-t="startTestBtn">▶️ Testni boshlash</button>
         <button id="createTestMainBtn" class="btn btn-outline" onclick="openNewTestSetup()" data-t="createTestBtn">✍️ Testni tuzish</button>
@@ -435,12 +435,12 @@
 
 <script>
 const MAX_QUESTIONS = 300;
-const BRAND_NAME = "SinovHub";
+const BRAND_NAME = "Testora Quiz";
 
 const translations = {
     uz: {
         home: "Asosiy sahifa",
-        welcomeTitle: `${BRAND_NAME} Platformasi`,
+        welcomeTitle: BRAND_NAME,
         welcomeSub: "Test tuzing yoki maxsus 6 xonali kod orqali bilimingizni sinang.",
         startTestBtn: "▶️ Testni boshlash",
         createTestBtn: "✍️ Testni tuzish",
@@ -486,7 +486,7 @@ const translations = {
     },
     ru: {
         home: "Главная",
-        welcomeTitle: `Платформа ${BRAND_NAME}`,
+        welcomeTitle: BRAND_NAME,
         welcomeSub: "Создавайте тесты или проходите их по 6-значному коду.",
         startTestBtn: "▶️ Начать тест",
         createTestBtn: "✍️ Создать тест",
@@ -532,7 +532,7 @@ const translations = {
     },
     en: {
         home: "Home",
-        welcomeTitle: `${BRAND_NAME} Platform`,
+        welcomeTitle: BRAND_NAME,
         welcomeSub: "Create custom tests or take an exam using a 6-digit code.",
         startTestBtn: "▶️ Start Test",
         createTestBtn: "✍️ Create Test",
@@ -644,7 +644,7 @@ function copyCodeText() {
 function setLang(lang) {
     if (!translations[lang]) lang = "uz";
     currentLang = lang;
-    localStorage.setItem("sinovhub_lang", lang);
+    localStorage.setItem("testoraquiz_lang", lang);
     document.querySelectorAll(".lang-group button").forEach(b => b.classList.remove("active"));
     document.getElementById("lang-" + lang).classList.add("active");
     document.querySelectorAll("[data-t]").forEach(el => {
@@ -679,8 +679,8 @@ async function confirmGoHome() {
         const t = translations[currentLang];
         const ok = await customConfirm(t.confirmLeaveTitle, t.confirmLeaveMsg);
         if (!ok) return;
-        localStorage.removeItem("sinovhub_draft_editor");
-        localStorage.removeItem("sinovhub_active_play");
+        localStorage.removeItem("testoraquiz_draft_editor");
+        localStorage.removeItem("testoraquiz_active_play");
     }
     goHome();
 }
@@ -710,7 +710,7 @@ function saveDraftEditor() {
         questions,
         currentIndex
     };
-    localStorage.setItem("sinovhub_draft_editor", JSON.stringify(draft));
+    localStorage.setItem("testoraquiz_draft_editor", JSON.stringify(draft));
 }
 
 function saveActivePlayState() {
@@ -721,7 +721,7 @@ function saveActivePlayState() {
         playIndex,
         endTimestamp: Date.now() + (secondsLeft * 1000)
     };
-    localStorage.setItem("sinovhub_active_play", JSON.stringify(state));
+    localStorage.setItem("testoraquiz_active_play", JSON.stringify(state));
 }
 
 function syncMyTestFromServer() {
@@ -729,9 +729,9 @@ function syncMyTestFromServer() {
         .then(r => r.json())
         .then(d => {
             if (d.success && d.test) {
-                localStorage.setItem("sinovhub_my_test", JSON.stringify(d.test));
+                localStorage.setItem("testoraquiz_my_test", JSON.stringify(d.test));
             } else {
-                localStorage.removeItem("sinovhub_my_test");
+                localStorage.removeItem("testoraquiz_my_test");
             }
             renderMyTestCard();
         })
@@ -742,14 +742,14 @@ function syncMyTestFromServer() {
     const urlParams = new URLSearchParams(window.location.search);
     const botLang = urlParams.get("lang");
     if (botLang && translations[botLang]) {
-        localStorage.setItem("sinovhub_lang", botLang);
+        localStorage.setItem("testoraquiz_lang", botLang);
     }
-    const savedLang = localStorage.getItem("sinovhub_lang");
+    const savedLang = localStorage.getItem("testoraquiz_lang");
     setLang(botLang || savedLang || "uz");
     renderMyTestCard();
     syncMyTestFromServer();
 
-    const savedPlay = localStorage.getItem("sinovhub_active_play");
+    const savedPlay = localStorage.getItem("testoraquiz_active_play");
     if (savedPlay) {
         try {
             const st = JSON.parse(savedPlay);
@@ -772,11 +772,11 @@ function syncMyTestFromServer() {
             }
             return;
         } catch (e) {
-            localStorage.removeItem("sinovhub_active_play");
+            localStorage.removeItem("testoraquiz_active_play");
         }
     }
 
-    const savedDraft = localStorage.getItem("sinovhub_draft_editor");
+    const savedDraft = localStorage.getItem("testoraquiz_draft_editor");
     if (savedDraft) {
         try {
             const dr = JSON.parse(savedDraft);
@@ -793,13 +793,13 @@ function syncMyTestFromServer() {
                 showScreen("screen-editor");
             }
         } catch (e) {
-            localStorage.removeItem("sinovhub_draft_editor");
+            localStorage.removeItem("testoraquiz_draft_editor");
         }
     }
 })();
 
 function renderMyTestCard() {
-    const saved = localStorage.getItem("sinovhub_my_test");
+    const saved = localStorage.getItem("testoraquiz_my_test");
     const container = document.getElementById("myTestContainer");
     const createBtn = document.getElementById("createTestMainBtn");
 
@@ -838,7 +838,7 @@ async function deleteMyTest() {
     const ok = await customConfirm(t.confirmDeleteTitle, t.confirmDeleteMsg);
     if (!ok) return;
 
-    const saved = localStorage.getItem("sinovhub_my_test");
+    const saved = localStorage.getItem("testoraquiz_my_test");
     if (saved) {
         const test = JSON.parse(saved);
         await fetch(`/api/test/${test.code}`, { method: "DELETE" }).catch(() => {});
@@ -863,7 +863,7 @@ function openNewTestSetup() {
 }
 
 function editMyTest() {
-    const saved = localStorage.getItem("sinovhub_my_test");
+    const saved = localStorage.getItem("testoraquiz_my_test");
     if (!saved) return;
     const test = JSON.parse(saved);
     editingCode = test.code;
@@ -1397,7 +1397,7 @@ function goNextPlayQuestion() {
 
 function finishPlayTest() {
     if (timerInterval) clearInterval(timerInterval);
-    localStorage.removeItem("sinovhub_active_play");
+    localStorage.removeItem("testoraquiz_active_play");
 
     const correctCount = playQuestions.filter(q => q.isRight === true).length;
     const total = playQuestions.length;
