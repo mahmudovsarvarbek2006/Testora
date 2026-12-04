@@ -15,6 +15,20 @@ const BRAND_NAME = "Testora Quiz";
 const MAX_QUESTIONS = 300;
 const AUTO_DELETE_DAYS = 30;
 
+function uzTime() {
+  return new Date().toLocaleTimeString("uz-UZ", {
+    timeZone: "Asia/Tashkent",
+    hour12: false,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit"
+  });
+}
+
+function logUz(msg) {
+  console.log(`[${uzTime()}] ${msg}`);
+}
+
 const DB_FILE = path.join(__dirname, "database.json");
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -27,7 +41,6 @@ app.use(express.static(path.join(__dirname, "public")));
 
 let mongoose = null;
 let QuizModel = null;
-let ResultModel = null;
 let useMongo = false;
 
 function loadLocalDb() {
@@ -36,21 +49,20 @@ function loadLocalDb() {
       const raw = fs.readFileSync(DB_FILE, "utf8");
       const parsed = JSON.parse(raw);
       return {
-        quizzes: Array.isArray(parsed.quizzes) ? parsed.quizzes : [],
-        results: Array.isArray(parsed.results) ? parsed.results : []
+        quizzes: Array.isArray(parsed.quizzes) ? parsed.quizzes : []
       };
     }
   } catch (err) {
-    console.error("database.json o'qishda xato:", err.message);
+    console.error(`[${uzTime()}] database.json o'qishda xato:`, err.message);
   }
-  return { quizzes: [], results: [] };
+  return { quizzes: [] };
 }
 
 function saveLocalDb(data) {
   try {
     fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), "utf8");
   } catch (err) {
-    console.error("database.json yozishda xato:", err.message);
+    console.error(`[${uzTime()}] database.json yozishda xato:`, err.message);
   }
 }
 
@@ -58,7 +70,7 @@ let localDb = loadLocalDb();
 
 async function initDatabase() {
   if (!MONGODB_URI) {
-    console.log("MONGODB_URI ko'rsatilmagan. Zaxira sifatida database.json ishlatiladi.");
+    logUz("MONGODB_URI ko'rsatilmagan. Zaxira sifatida database.json ishlatiladi.");
     return;
   }
 
@@ -88,30 +100,13 @@ async function initDatabase() {
       { timestamps: true }
     );
 
-    const resultSchema = new mongoose.Schema(
-      {
-        quizCode: { type: String, required: true },
-        userName: { type: String, required: true },
-        score: { type: Number, required: true },
-        total: { type: Number, required: true },
-        answers: { type: Array, default: [] },
-        submittedAt: {
-          type: Date,
-          default: Date.now,
-          expires: AUTO_DELETE_DAYS * 24 * 60 * 60
-        }
-      },
-      { timestamps: true }
-    );
-
     QuizModel = mongoose.models.Quiz || mongoose.model("Quiz", quizSchema);
-    ResultModel = mongoose.models.Result || mongoose.model("Result", resultSchema);
     useMongo = true;
-    console.log("MongoDB Atlas muvaffaqiyatli ulandi!");
+    logUz("MongoDB Atlas muvaffaqiyatli ulandi!");
   } catch (err) {
     useMongo = false;
-    console.error("MongoDB ulanishda xato:", err.message);
-    console.log("Zaxira sifatida database.json ishlatiladi.");
+    console.error(`[${uzTime()}] MongoDB ulanishda xato:`, err.message);
+    logUz("Zaxira sifatida database.json ishlatiladi.");
   }
 }
 
@@ -242,7 +237,7 @@ async function telegramRequest(method, payload) {
     });
     return await resp.json();
   } catch (err) {
-    console.error("Telegram API so'rov xatosi:", err.message);
+    console.error(`[${uzTime()}] Telegram API so'rov xatosi:`, err.message);
     return { ok: false, reason: err.message };
   }
 }
@@ -275,6 +270,7 @@ app.get("/api/health", (req, res) => {
   res.json({
     ok: true,
     success: true,
+    timeUz: uzTime(),
     database: useMongo ? "mongodb" : "database.json"
   });
 });
@@ -297,7 +293,7 @@ app.get("/api/my-test/:ownerId", async (req, res) => {
       .reverse()[0];
     return res.json({ ok: true, success: true, test: found || null });
   } catch (err) {
-    console.error("Foydalanuvchi testini olishda xato:", err);
+    console.error(`[${uzTime()}] Foydalanuvchi testini olishda xato:`, err.message);
     res.status(500).json({ ok: false, success: false, message: "Testni olishda xatolik." });
   }
 });
@@ -392,6 +388,7 @@ app.post("/api/save-test", async (req, res) => {
     }
 
     const sentToBot = await sendTestCodeNotification(cleanOwner, savedRecord);
+    logUz(`Test saqlandi | Kod: ${savedRecord.code} | Nomi: ${savedRecord.title}`);
 
     return res.json({
       ok: true,
@@ -402,7 +399,7 @@ app.post("/api/save-test", async (req, res) => {
       test: savedRecord
     });
   } catch (err) {
-    console.error("Testni saqlashda xato:", err);
+    console.error(`[${uzTime()}] Testni saqlashda xato:`, err.message);
     res.status(500).json({ ok: false, success: false, message: "Testni saqlashda xatolik yuz berdi." });
   }
 });
@@ -423,6 +420,7 @@ app.get("/api/test/:code", async (req, res) => {
       if (!quiz) {
         return res.status(404).json({ ok: false, success: false, message: "Bunday kodli test topilmadi." });
       }
+      logUz(`Test ochildi | Kod: ${quiz.code} | Nomi: ${quiz.title}`);
       return res.json({ ok: true, success: true, quiz, test: quiz });
     }
 
@@ -430,9 +428,10 @@ app.get("/api/test/:code", async (req, res) => {
     if (!quiz) {
       return res.status(404).json({ ok: false, success: false, message: "Bunday kodli test topilmadi." });
     }
+    logUz(`Test ochildi | Kod: ${quiz.code} | Nomi: ${quiz.title}`);
     return res.json({ ok: true, success: true, quiz, test: quiz });
   } catch (err) {
-    console.error("Testni olishda xato:", err);
+    console.error(`[${uzTime()}] Testni olishda xato:`, err.message);
     res.status(500).json({ ok: false, success: false, message: "Testni yuklashda xatolik yuz berdi." });
   }
 });
@@ -449,10 +448,11 @@ app.delete("/api/test/:code", async (req, res) => {
     }
     localDb.quizzes = localDb.quizzes.filter((q) => String(q.code).toUpperCase() !== code);
     saveLocalDb(localDb);
+    logUz(`Test o'chirildi | Kod: ${code}`);
 
     res.json({ ok: true, success: true });
   } catch (err) {
-    console.error("Testni o'chirishda xato:", err);
+    console.error(`[${uzTime()}] Testni o'chirishda xato:`, err.message);
     res.status(500).json({ ok: false, success: false, message: "Testni o'chirishda xatolik." });
   }
 });
@@ -503,7 +503,7 @@ async function handleImportedFileUpload(req, res) {
 
     res.json({ ok: true, success: true, questions });
   } catch (err) {
-    console.error("Fayldan import qilishda xato:", err);
+    console.error(`[${uzTime()}] Fayldan import qilishda xato:`, err.message);
     res.status(500).json({ ok: false, success: false, message: "Faylni o'qishda xatolik yuz berdi." });
   }
 }
@@ -574,6 +574,7 @@ app.post("/webhook", async (req, res) => {
       const text = update.message.text.trim();
 
       if (text === "/start") {
+        logUz("Botga /start yuborildi");
         await telegramRequest("sendMessage", {
           chat_id: chatId,
           text: botTexts.uz.welcome,
@@ -609,7 +610,7 @@ app.post("/webhook", async (req, res) => {
 
     res.sendStatus(200);
   } catch (err) {
-    console.error("Webhook xatosi:", err);
+    console.error(`[${uzTime()}] Webhook xatosi:`, err.message);
     res.sendStatus(200);
   }
 });
@@ -620,6 +621,6 @@ app.get("*", (req, res) => {
 
 initDatabase().then(() => {
   app.listen(PORT, () => {
-    console.log(`${BRAND_NAME} serveri ${PORT}-portda ishga tushdi.`);
+    logUz(`${BRAND_NAME} serveri ${PORT}-portda ishga tushdi.`);
   });
 });
