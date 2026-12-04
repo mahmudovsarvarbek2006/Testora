@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>SinovHub — Test Platformasi</title>
+    <title>TestoraQuiz — Test Platformasi</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>
         (function() {
@@ -267,7 +267,7 @@
 
     <!-- 1. ASOSIY SAHIFA -->
     <div id="screen-home" class="card">
-        <h2 style="margin-top:0; margin-bottom:8px;" data-t="welcomeTitle">SinovHub Platformasi</h2>
+        <h2 style="margin-top:0; margin-bottom:8px;" data-t="welcomeTitle">TestoraQuiz Platformasi</h2>
         <p style="color:var(--muted); font-size:14.5px; margin-top:0; margin-bottom:18px;" data-t="welcomeSub">Test tuzing yoki maxsus 6 xonali kod orqali bilimingizni sinang.</p>
         <button class="btn btn-primary" onclick="showScreen('screen-start')" data-t="startTestBtn">▶️ Testni boshlash</button>
         <button id="createTestMainBtn" class="btn btn-outline" onclick="openNewTestSetup()" data-t="createTestBtn">✍️ Testni tuzish</button>
@@ -842,7 +842,7 @@ async function deleteMyTest() {
     if (saved) {
         const test = JSON.parse(saved);
         await fetch(`/api/test/${test.code}`, { method: "DELETE" }).catch(() => {});
-        localStorage.removeItem("sinovhub_my_test");
+        localStorage.removeItem("testoraquiz_my_test");
     }
     renderMyTestCard();
     showToast("Test jamlanmasi o‘chirildi", "success");
@@ -911,7 +911,7 @@ async function saveEditedSettingsDirectly() {
         const data = await res.json();
         if (res.ok && data.success) {
             payload.code = data.code;
-            localStorage.setItem("sinovhub_my_test", JSON.stringify(payload));
+            localStorage.setItem("testoraquiz_my_test", JSON.stringify(payload));
             showToast("Test sozlamalari saqlandi!", "success");
             goHome();
         } else {
@@ -1207,8 +1207,8 @@ async function finishAndPublishTest() {
         const data = await res.json().catch(() => ({}));
         if (res.ok && data.success) {
             payload.code = data.code;
-            localStorage.setItem("sinovhub_my_test", JSON.stringify(payload));
-            localStorage.removeItem("sinovhub_draft_editor");
+            localStorage.setItem("testoraquiz_my_test", JSON.stringify(payload));
+            localStorage.removeItem("testoraquiz_draft_editor");
             document.getElementById("generatedCode").textContent = data.code;
             document.getElementById("botSentNotice").textContent = data.sentToBot
                 ? "📩 Test kodi Telegram bot orqali ham xabar qilib yuborildi."
