@@ -1,2009 +1,1501 @@
 <!DOCTYPE html>
 <html lang="uz">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>Testora Quiz</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Testora Quiz — Test Platformasi</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script>
+        (function() {
+            const tgEarly = window.Telegram && window.Telegram.WebApp;
+            if (tgEarly) {
+                tgEarly.ready();
+                tgEarly.expand();
+            }
+        })();
+    </script>
     <style>
         :root {
-            --bg-app: #f3f6fb;
-            --bg-card: #ffffff;
-            --bg-soft: #f8fafc;
-            --text-main: #0f172a;
-            --text-muted: #64748b;
-            --border: #e2e8f0;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --card-sub: #f8fafc;
             --primary: #2563eb;
-            --primary-dark: #1d4ed8;
-            --primary-soft: rgba(37, 99, 235, 0.1);
-            --success: #10b981;
-            --success-soft: rgba(16, 185, 129, 0.12);
-            --danger: #ef4444;
-            --danger-soft: rgba(239, 68, 68, 0.12);
-            --warning: #f59e0b;
-            --shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
-            --radius-lg: 20px;
-            --radius-md: 14px;
-            --radius-sm: 10px;
+            --primary-text: #ffffff;
+            --primary-hover: #1d4ed8;
+            --text: #0f172a;
+            --muted: #475569;
+            --success: #16a34a;
+            --warning: #eab308;
+            --danger: #dc2626;
+            --border: #e2e8f0;
+            --shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
         }
 
-        [data-theme="dark"] {
-            --bg-app: #0b1120;
-            --bg-card: #111827;
-            --bg-soft: #1e293b;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --border: #283548;
-            --primary: #3b82f6;
-            --primary-dark: #2563eb;
-            --primary-soft: rgba(59, 130, 246, 0.16);
-            --success: #34d399;
-            --success-soft: rgba(52, 211, 153, 0.15);
-            --danger: #f87171;
-            --danger-soft: rgba(248, 113, 113, 0.15);
-            --warning: #fbbf24;
-            --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; min-height: 100vh;
+            background: var(--bg); color: var(--text);
+            line-height: 1.5; letter-spacing: normal; word-spacing: 0.04em;
         }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-            -webkit-tap-highlight-color: transparent;
-        }
-
         body {
-            background: var(--bg-app);
-            color: var(--text-main);
-            min-height: 100vh;
-            transition: background 0.25s ease, color 0.25s ease;
-        }
-
-        .app-shell {
-            max-width: 680px;
-            margin: 0 auto;
-            min-height: 100vh;
-            padding: 16px 16px 40px;
-        }
-
-        .topbar {
+            padding: calc(44px + env(safe-area-inset-top, 14px)) 16px 28px 16px;
             display: flex;
+            flex-direction: column;
             align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            margin-bottom: 18px;
-            flex-wrap: wrap;
         }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            cursor: pointer;
-        }
-
-        .brand-logo {
-            width: 40px;
-            height: 40px;
-            border-radius: 12px;
-            background: linear-gradient(135deg, var(--primary), #06b6d4);
-            display: grid;
-            place-items: center;
-            color: #fff;
-            font-weight: 800;
-            font-size: 18px;
-            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
-        }
-
-        .brand-name {
-            font-size: 18px;
-            font-weight: 800;
-            letter-spacing: -0.3px;
-        }
-
-        .brand-sub {
-            font-size: 11px;
-            color: var(--text-muted);
-            font-weight: 500;
-        }
-
-        .top-controls {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .lang-switch {
-            display: flex;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 3px;
-        }
-
-        .lang-btn {
-            border: none;
-            background: transparent;
-            color: var(--text-muted);
-            font-size: 12px;
-            font-weight: 700;
-            padding: 5px 8px;
-            border-radius: 7px;
-            cursor: pointer;
-        }
-
-        .lang-btn.active {
-            background: var(--primary);
-            color: #fff;
-        }
-
-        .icon-btn {
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            background: var(--bg-card);
-            color: var(--text-main);
-            display: grid;
-            place-items: center;
-            cursor: pointer;
-            font-size: 16px;
-        }
-
+        .container { width: 100%; max-width: 780px; margin: 0 auto; }
         .card {
-            background: var(--bg-card);
+            background: var(--card); border-radius: 20px; padding: 26px;
+            box-shadow: var(--shadow); margin-bottom: 16px;
             border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            padding: 20px;
-            box-shadow: var(--shadow);
-            margin-bottom: 16px;
         }
-
-        .hero-title {
-            font-size: 24px;
-            font-weight: 800;
-            line-height: 1.25;
-            margin-bottom: 8px;
-            letter-spacing: -0.4px;
+        .top-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            gap: 10px; margin-bottom: 16px; padding-top: 4px;
         }
-
-        .hero-desc {
-            font-size: 14px;
-            color: var(--text-muted);
-            line-height: 1.55;
-            margin-bottom: 18px;
+        .lang-group { margin-left: auto; display: flex; gap: 8px; }
+        .lang-group button {
+            border: 1.5px solid var(--border); background: var(--card); color: var(--text); padding: 8px 14px;
+            border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 13px; transition: 0.15s;
+            letter-spacing: 0.02em;
         }
-
+        .lang-group button.active { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
         .btn {
-            width: 100%;
-            border: none;
-            border-radius: var(--radius-md);
-            padding: 13px 16px;
-            font-size: 15px;
-            font-weight: 700;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            transition: transform 0.14s ease, opacity 0.15s ease, background 0.2s ease;
+            width: 100%; padding: 14px 16px; border: none; border-radius: 12px;
+            font-size: 15px; font-weight: 700; cursor: pointer; transition: 0.18s; margin-bottom: 10px;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            letter-spacing: normal;
         }
+        .btn:last-child { margin-bottom: 0; }
+        .btn-primary { background: var(--primary); color: var(--primary-text); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22); }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-success { background: var(--success); color: #ffffff; box-shadow: 0 4px 12px rgba(22, 163, 74, 0.22); }
+        .btn-success:hover { background: #15803d; }
+        .btn-outline { background: #ffffff; color: var(--primary); border: 1.5px solid #cbd5e1; }
+        .btn-outline:hover { border-color: var(--primary); background: #eff6ff; }
+        .btn-danger { background: #fef2f2; color: var(--danger); border: 1.5px solid #fecaca; }
+        .btn-danger:hover { background: #fee2e2; }
+        .btn-danger-solid { background: var(--danger); color: #ffffff; }
+        .btn-danger-solid:hover { background: #b91c1c; }
+        .btn-sm { width: auto; padding: 8px 14px; font-size: 13px; margin-bottom: 0; }
 
-        .btn:active {
-            transform: scale(0.985);
+        .form-group { margin-bottom: 14px; }
+        .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        label { display: block; font-size: 13.5px; font-weight: 700; margin-bottom: 6px; color: #334155; }
+        input[type="text"], input[type="number"], textarea {
+            width: 100%; padding: 12px 14px; border: 1.5px solid var(--border);
+            background: var(--card-sub); color: var(--text); line-height: 1.45;
+            border-radius: 12px; font-size: 15px; outline: none; transition: 0.18s;
         }
+        input:focus, textarea:focus { border-color: var(--primary); background: #ffffff; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+        input.input-error, textarea.input-error { border-color: var(--danger) !important; background: #fef2f2 !important; }
 
-        .btn-primary {
-            background: var(--primary);
-            color: #fff;
+        .settings-panel {
+            background: var(--card-sub); border: 1px solid var(--border);
+            border-radius: 14px; padding: 4px 14px; margin: 16px 0 18px 0;
         }
+        .switch-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 0; border-bottom: 1px solid var(--border); gap: 12px;
+        }
+        .switch-row:last-child { border-bottom: none; }
+        .switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #cbd5e1; transition: .25s; border-radius: 24px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+            background-color: white; transition: .25s; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+        }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(20px); }
 
-        .btn-primary:hover {
-            background: var(--primary-dark);
+        .option-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .option-row input[type="radio"] { width: 20px; height: 20px; accent-color: var(--success); cursor: pointer; flex-shrink: 0; }
+        .nav-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+            gap: 6px; margin-bottom: 16px; max-height: 140px; overflow-y: auto; padding: 4px;
         }
-
-        .btn-outline {
-            background: var(--bg-soft);
-            color: var(--text-main);
-            border: 1px solid var(--border);
+        .nav-item {
+            padding: 8px 0; text-align: center; border-radius: 9px; font-size: 13px;
+            font-weight: 700; cursor: pointer; border: 1.5px solid var(--border); background: var(--card-sub); color: var(--text);
         }
-
-        .btn-success {
-            background: var(--success);
-            color: #fff;
-        }
-
-        .btn-danger {
-            background: var(--danger-soft);
-            color: var(--danger);
-            border: 1px solid rgba(239, 68, 68, 0.25);
-        }
-
-        .btn-sm {
-            padding: 9px 12px;
-            font-size: 13px;
-            border-radius: var(--radius-sm);
-            width: auto;
-        }
+        .nav-item.current { border: 2px solid var(--primary); background: #eff6ff; color: var(--primary); }
+        .nav-item.done, .nav-item.correct { background: var(--success); color: #fff; border-color: var(--success); }
+        .nav-item.partial { background: var(--warning); color: #000; border-color: var(--warning); }
+        .nav-item.wrong { background: var(--danger); color: #fff; border-color: var(--danger); }
+        .hidden { display: none !important; }
 
         .code-box {
-            margin-top: 18px;
-            padding-top: 18px;
-            border-top: 1px dashed var(--border);
+            background: #eff6ff; border: 2px dashed var(--primary); padding: 16px;
+            text-align: center; border-radius: 13px; font-size: 26px; font-weight: 800;
+            letter-spacing: 0.14em; color: var(--primary);
         }
-
-        .code-label {
-            font-size: 13px;
-            font-weight: 700;
-            color: var(--text-muted);
-            margin-bottom: 10px;
-            display: block;
-        }
-
-        .code-row {
-            display: flex;
-            gap: 10px;
-        }
-
-        .input {
-            width: 100%;
-            background: var(--bg-soft);
-            color: var(--text-main);
-            border: 1.5px solid var(--border);
-            border-radius: var(--radius-sm);
-            padding: 12px 14px;
-            font-size: 14px;
-            font-weight: 500;
-            outline: none;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .input:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px var(--primary-soft);
-        }
-
-        .input-error {
-            border-color: var(--danger) !important;
-            background: var(--danger-soft) !important;
-            animation: shake 0.28s ease;
-        }
-
-        @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            25% { transform: translateX(-5px); }
-            75% { transform: translateX(5px); }
-        }
-
-        .code-input {
-            text-align: center;
-            font-size: 20px;
-            font-weight: 800;
-            letter-spacing: 6px;
-        }
-
         .my-test-box {
-            background: var(--primary-soft);
-            border: 1px solid rgba(37, 99, 235, 0.28);
-            border-radius: var(--radius-md);
-            padding: 14px;
+            border: 1.5px solid var(--border); border-radius: 14px; padding: 16px;
+            background: var(--card-sub); margin-top: 12px;
         }
-
         .my-test-meta {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            font-size: 12.5px;
-            color: var(--text-muted);
-            margin-bottom: 12px;
+            display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+            font-size: 13px; color: var(--muted); margin-bottom: 12px;
         }
-
-        .section-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 14px;
+        .quiz-opt {
+            padding: 13px 15px; border: 1.5px solid var(--border); border-radius: 12px;
+            margin-bottom: 10px; cursor: pointer; font-weight: 600; transition: 0.15s; background: var(--card-sub);
         }
-
-        .section-title {
-            font-size: 18px;
-            font-weight: 800;
+        .quiz-opt:hover { border-color: #93c5fd; }
+        .quiz-opt.selected { border-color: var(--primary); background: #eff6ff; color: var(--primary); }
+        .quiz-opt.opt-correct { border-color: var(--success); background: #dcfce7; color: #14532d; }
+        .quiz-opt.opt-wrong { border-color: var(--danger); background: #fee2e2; color: #7f1d1d; }
+        .stats-bar {
+            display: flex; justify-content: space-between; align-items: center; gap: 10px;
+            background: var(--card-sub); border: 1px solid var(--border);
+            padding: 10px 14px; border-radius: 11px; margin-bottom: 14px; font-weight: 700; font-size: 14px;
         }
-
-        .grid-2 {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 12px;
-        }
-
-        @media (max-width: 520px) {
-            .grid-2 {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .field {
-            margin-bottom: 14px;
-        }
-
-        .field label {
-            display: block;
-            font-size: 13px;
-            font-weight: 700;
-            margin-bottom: 6px;
-            color: var(--text-main);
-        }
-
-        .field-hint {
-            font-size: 11.5px;
-            color: var(--text-muted);
-            margin-top: 4px;
-        }
-
-        .switch-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 12px 14px;
-            background: var(--bg-soft);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-sm);
-            margin-bottom: 10px;
-            cursor: pointer;
-        }
-
-        .switch-title {
-            font-size: 13.5px;
-            font-weight: 700;
-        }
-
-        .switch-sub {
-            font-size: 11.5px;
-            color: var(--text-muted);
-        }
-
-        .switch-row input[type="checkbox"] {
-            width: 20px;
-            height: 20px;
-            accent-color: var(--primary);
-            cursor: pointer;
-            flex-shrink: 0;
-        }
-
-        .tab-bar {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 6px;
-            background: var(--bg-soft);
-            padding: 5px;
-            border-radius: var(--radius-md);
-            border: 1px solid var(--border);
-            margin-bottom: 16px;
-        }
-
-        .tab-btn {
-            border: none;
-            background: transparent;
-            color: var(--text-muted);
-            font-size: 12.5px;
-            font-weight: 700;
-            padding: 9px 6px;
-            border-radius: 10px;
-            cursor: pointer;
-        }
-
-        .tab-btn.active {
-            background: var(--bg-card);
-            color: var(--primary);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-        }
-
-        .option-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 10px;
-        }
-
-        .option-radio {
-            width: 20px;
-            height: 20px;
-            accent-color: var(--success);
-            cursor: pointer;
-            flex-shrink: 0;
-        }
-
-        .q-nav-strip {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            background: var(--bg-soft);
-            border: 1px solid var(--border);
-            padding: 10px 12px;
-            border-radius: var(--radius-sm);
-            margin-bottom: 14px;
-            flex-wrap: wrap;
-        }
-
-        .q-list-preview {
-            margin-top: 16px;
-            border-top: 1px solid var(--border);
-            padding-top: 14px;
-        }
-
-        .q-chip-list {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-top: 8px;
-        }
-
-        .q-chip {
-            padding: 6px 10px;
-            border-radius: 8px;
-            font-size: 12px;
-            font-weight: 700;
-            border: 1px solid var(--border);
-            background: var(--bg-soft);
-            color: var(--text-main);
-            cursor: pointer;
-        }
-
-        .q-chip.active {
-            background: var(--primary);
-            color: #fff;
-            border-color: var(--primary);
-        }
-
-        .q-chip.incomplete {
-            border-color: var(--danger);
-            color: var(--danger);
-        }
-
-        .upload-zone {
-            border: 2px dashed var(--border);
-            border-radius: var(--radius-md);
-            padding: 22px 16px;
-            text-align: center;
-            background: var(--bg-soft);
-            cursor: pointer;
-            margin-bottom: 12px;
-        }
-
-        .upload-zone:hover {
-            border-color: var(--primary);
-        }
-
-        .guide-box {
-            background: var(--bg-soft);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-sm);
-            padding: 12px;
-            font-size: 12px;
-            color: var(--text-muted);
-            line-height: 1.55;
-            margin-bottom: 12px;
-        }
-
-        .quiz-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            margin-bottom: 14px;
-        }
-
-        .timer-badge {
-            background: var(--primary-soft);
-            color: var(--primary);
-            font-weight: 800;
-            font-size: 14px;
-            padding: 7px 12px;
-            border-radius: 10px;
-        }
-
-        .timer-badge.danger {
-            background: var(--danger-soft);
-            color: var(--danger);
-        }
-
-        .progress-track {
-            height: 7px;
-            background: var(--bg-soft);
-            border-radius: 99px;
-            overflow: hidden;
-            margin-bottom: 16px;
-        }
-
-        .progress-fill {
-            height: 100%;
-            background: linear-gradient(90deg, var(--primary), #06b6d4);
-            width: 0%;
-            transition: width 0.25s ease;
-        }
-
-        .quiz-q-text {
-            font-size: 17px;
-            font-weight: 700;
-            line-height: 1.5;
-            margin-bottom: 16px;
-        }
-
-        .choice-btn {
-            width: 100%;
-            text-align: left;
-            background: var(--bg-soft);
-            border: 1.5px solid var(--border);
-            color: var(--text-main);
-            border-radius: var(--radius-md);
-            padding: 13px 14px;
-            font-size: 14px;
-            font-weight: 600;
-            margin-bottom: 10px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            transition: all 0.16s ease;
-        }
-
-        .choice-btn:hover:not(:disabled) {
-            border-color: var(--primary);
-            background: var(--primary-soft);
-        }
-
-        .choice-btn.selected {
-            border-color: var(--primary);
-            background: var(--primary-soft);
-        }
-
-        .choice-btn.correct {
-            border-color: var(--success);
-            background: var(--success-soft);
-            color: var(--text-main);
-        }
-
-        .choice-btn.wrong {
-            border-color: var(--danger);
-            background: var(--danger-soft);
-            color: var(--text-main);
-        }
-
-        .score-hero {
-            text-align: center;
-            padding: 10px 0 18px;
-        }
-
-        .score-circle {
-            width: 112px;
-            height: 112px;
-            border-radius: 50%;
-            margin: 0 auto 14px;
-            display: grid;
-            place-items: center;
-            font-size: 26px;
-            font-weight: 800;
-            background: var(--primary-soft);
-            color: var(--primary);
-            border: 4px solid var(--primary);
-        }
-
         .mistake-card {
-            background: var(--bg-soft);
-            border: 1px solid var(--border);
-            border-left: 4px solid var(--danger);
-            border-radius: var(--radius-sm);
-            padding: 12px;
-            margin-bottom: 10px;
-            font-size: 13.5px;
+            border-left: 4px solid var(--danger); background: var(--card-sub);
+            padding: 12px 14px; border-radius: 9px; margin-bottom: 10px; font-size: 14px;
+        }
+
+        .toast-container {
+            position: fixed; top: calc(50px + env(safe-area-inset-top, 14px)); left: 50%; transform: translateX(-50%);
+            z-index: 9999; width: 92%; max-width: 440px; pointer-events: none;
+        }
+        .toast {
+            background: #1e293b; color: #ffffff; padding: 14px 18px; border-radius: 14px;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.25); font-size: 14px; font-weight: 600;
+            display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+            animation: slideDown 0.25s ease-out; border-left: 5px solid var(--primary);
+        }
+        .toast.error { background: #991b1b; border-left-color: #fca5a5; }
+        .toast.success { background: #14532d; border-left-color: #86efac; }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-16px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
         .modal-backdrop {
-            position: fixed;
-            inset: 0;
-            background: rgba(15, 23, 42, 0.58);
-            backdrop-filter: blur(4px);
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-            z-index: 999;
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(4px); z-index: 5000;
+            display: flex; align-items: center; justify-content: center; padding: 16px;
         }
-
-        .modal-backdrop.open {
-            display: flex;
-        }
-
         .modal-card {
-            width: 100%;
-            max-width: 420px;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            padding: 22px;
-            box-shadow: var(--shadow);
-            text-align: center;
+            background: #ffffff; border-radius: 22px; max-width: 460px; width: 100%;
+            padding: 24px; box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25); max-height: 88vh; overflow-y: auto;
         }
-
-        .toast-wrap {
-            position: fixed;
-            top: 16px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 1200;
-            width: calc(100% - 32px);
-            max-width: 440px;
-            pointer-events: none;
+        .confirm-icon-wrap {
+            width: 52px; height: 52px; border-radius: 16px; background: #fef2f2; color: var(--danger);
+            display: flex; align-items: center; justify-content: center; font-size: 24px; margin: 0 auto 14px auto;
         }
-
-        .toast {
-            background: #0f172a;
-            color: #fff;
-            padding: 12px 16px;
-            border-radius: 12px;
-            font-size: 13.5px;
-            font-weight: 600;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
-            margin-bottom: 8px;
-            opacity: 0;
-            transform: translateY(-8px);
-            transition: all 0.22s ease;
+        .sample-code {
+            background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px;
+            padding: 12px; font-family: monospace; font-size: 13px; line-height: 1.55; margin: 8px 0 14px 0;
         }
-
-        .toast.show {
-            opacity: 1;
-            transform: translateY(0);
-        }
-
-        .toast.error {
-            background: #dc2626;
-        }
-
-        .toast.success {
-            background: #059669;
-        }
-
-        .hidden {
-            display: none !important;
+        .sample-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 8px 0 14px 0; }
+        .sample-table th, .sample-table td { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: left; }
+        .sample-table th { background: #eff6ff; color: var(--primary); }
+        .ai-banner {
+            background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%);
+            border: 1px solid #c7d2fe; border-radius: 12px; padding: 11px 13px;
+            font-size: 13px; color: #3730a3; margin-bottom: 12px; line-height: 1.5;
         }
     </style>
 </head>
 <body>
-    <div class="toast-wrap" id="toastWrap"></div>
 
-    <div class="modal-backdrop" id="customModal">
-        <div class="modal-card">
-            <div id="modalIcon" style="font-size: 34px; margin-bottom: 8px;">⚠️</div>
-            <div id="modalTitle" style="font-size: 18px; font-weight: 800; margin-bottom: 8px;"></div>
-            <div id="modalMessage" style="font-size: 13.5px; color: var(--text-muted); line-height: 1.5; margin-bottom: 18px;"></div>
-            <div id="modalCodeDisplay" class="hidden" style="font-size: 28px; font-weight: 800; letter-spacing: 6px; color: var(--primary); background: var(--primary-soft); padding: 12px; border-radius: 12px; margin-bottom: 16px;"></div>
-            <div id="modalActions" style="display: flex; gap: 10px; justify-content: center;"></div>
+<div id="toastBox" class="toast-container"></div>
+
+<div id="confirmModal" class="modal-backdrop hidden" onclick="if(event.target===this) resolveConfirm(false)">
+    <div class="modal-card" style="max-width: 390px; text-align: center;">
+        <div class="confirm-icon-wrap">⚠️</div>
+        <h3 id="confirmModalTitle" style="margin: 0 0 8px 0; font-size: 18px;">Diqqat!</h3>
+        <p id="confirmModalText" style="color: var(--muted); font-size: 14.5px; line-height: 1.55; margin: 0 0 20px 0;"></p>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <button class="btn btn-outline" style="margin-bottom:0;" onclick="resolveConfirm(false)" data-t="cancelBtn">Bekor qilish</button>
+            <button class="btn btn-danger-solid" style="margin-bottom:0;" onclick="resolveConfirm(true)" data-t="yesContinueBtn">Ha, davom etish</button>
+        </div>
+    </div>
+</div>
+
+<div id="sampleModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeSampleModal()">
+    <div class="modal-card" style="max-width: 500px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="margin:0;" data-t="sampleModalTitle">📄 Word va Excel fayl namunasi</h3>
+            <button class="btn btn-outline btn-sm" onclick="closeSampleModal()">✖</button>
+        </div>
+
+        <strong style="font-size:14px; color:var(--primary);">1. Word (.docx) fayl tuzilishi:</strong>
+        <p style="font-size:13px; color:var(--muted); margin:4px 0;">To‘g‘ri javob oldiga <b>*</b> yoki <b>+</b> belgisini qo‘ying (maksimum 300 ta savol):</p>
+        <div class="sample-code">
+1. O‘zbekiston poytaxti qaysi shahar?<br>
+            A) Samarqand<br>
+            *B) Toshkent<br>
+            C) Buxoro<br>
+            D) Xiva<br><br>
+2. 2 + 2 * 2 nechaga teng?<br>
+            *A) 6<br>
+            B) 8<br>
+            C) 4<br>
+            D) 10
+        </div>
+
+        <strong style="font-size:14px; color:var(--success);">2. Excel (.xlsx) jadval tuzilishi:</strong>
+        <p style="font-size:13px; color:var(--muted); margin:4px 0;">6 ta ustundan iborat bo‘lishi kerak (maksimum 300 ta savol):</p>
+        <div style="overflow-x:auto;">
+            <table class="sample-table">
+                <tr><th>A (Savol)</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F (To‘g‘ri)</th></tr>
+                <tr><td>2 + 2 = ?</td><td>3</td><td>4</td><td>5</td><td>6</td><td><b>B</b></td></tr>
+                <tr><td>H2O nima?</td><td>Suv</td><td>Oltin</td><td>Havo</td><td>Tuz</td><td><b>A</b></td></tr>
+            </table>
+        </div>
+
+        <button class="btn btn-primary" onclick="closeSampleModal()" data-t="gotItBtn">Tushunarli</button>
+    </div>
+</div>
+
+<div class="container">
+    <div class="top-bar">
+        <button id="homeBtn" class="btn btn-outline btn-sm hidden" onclick="confirmGoHome()">🏠 <span data-t="home">Asosiy sahifa</span></button>
+        <div id="homeControls" class="lang-group">
+            <button onclick="setLang('uz')" id="lang-uz" class="active">O‘Z</button>
+            <button onclick="setLang('ru')" id="lang-ru">RU</button>
+            <button onclick="setLang('en')" id="lang-en">EN</button>
         </div>
     </div>
 
-    <div class="app-shell">
-        <header class="topbar">
-            <div class="brand" onclick="goHome()">
-                <div class="brand-logo">T</div>
-                <div>
-                    <div class="brand-name">Testora Quiz</div>
-                    <div class="brand-sub" id="brandSub">Smart Quiz & Exam Studio</div>
-                </div>
-            </div>
+    <!-- 1. ASOSIY SAHIFA -->
+    <div id="screen-home" class="card">
+        <h2 style="margin-top:0; margin-bottom:8px;" data-t="welcomeTitle">Testora Quiz Platformasi</h2>
+        <p style="color:var(--muted); font-size:14.5px; margin-top:0; margin-bottom:18px;" data-t="welcomeSub">2 tagacha test jamlanmasi tuzing yoki maxsus 6 xonali kod orqali bilimingizni sinang.</p>
+        <button class="btn btn-primary" onclick="showScreen('screen-start')" data-t="startTestBtn">▶️ Testni boshlash</button>
+        <button id="createTestMainBtn" class="btn btn-outline" onclick="openNewTestSetup()" data-t="createTestBtn">✍️ Testni tuzish</button>
 
-            <div class="top-controls">
-                <div class="lang-switch">
-                    <button class="lang-btn active" data-lang="uz" onclick="setLanguage('uz')">O'Z</button>
-                    <button class="lang-btn" data-lang="ru" onclick="setLanguage('ru')">RU</button>
-                    <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
-                </div>
-                <button class="icon-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Theme">🌙</button>
-            </div>
-        </header>
-
-        <section id="screen-home">
-            <div class="card">
-                <h1 class="hero-title" id="heroTitle">Imtihon va bilimlarni sinashning aqlli usuli</h1>
-                <p class="hero-desc" id="heroDesc">
-                    O'zingiz test jamlanmasi yarating, 6 xonali kod oling yoki tayyor kod orqali testni tezkor ishlang.
-                </p>
-
-                <button class="btn btn-primary" id="createTestMainBtn" onclick="openNewTestSetup()">
-                    ➕ Test tuzish
-                </button>
-
-                <div id="myTestContainer" class="hidden"></div>
-
-                <div class="code-box">
-                    <label class="code-label" id="enterCodeLabel">Tayyor test kodi bormi? (6 xonali kod)</label>
-                    <div class="code-row">
-                        <input
-                            type="text"
-                            id="joinCodeInput"
-                            class="input code-input"
-                            maxlength="6"
-                            placeholder="000000"
-                            inputmode="numeric"
-                        />
-                        <button class="btn btn-success btn-sm" id="joinTestBtn" onclick="joinTestByCode()" style="padding: 0 18px; font-size: 14px;">
-                            Kirish
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section id="screen-setup" class="hidden">
-            <div class="card">
-                <div class="section-head">
-                    <div class="section-title" id="setupTitle">Test sozlamalari</div>
-                    <button class="btn btn-outline btn-sm" onclick="goHome()" id="backHomeBtn1">← Bosh sahifa</button>
-                </div>
-
-                <div class="field">
-                    <label for="testTitle" id="labelTestName">Test nomi *</label>
-                    <input type="text" id="testTitle" class="input" placeholder="Masalan: Ingliz tili — Unit 4" />
-                </div>
-
-                <div class="grid-2">
-                    <div class="field">
-                        <label for="totalCount" id="labelTotalQ">Jami savollar soni *</label>
-                        <input type="number" id="totalCount" class="input" min="1" max="300" placeholder="Masalan: 10" />
-                    </div>
-                    <div class="field">
-                        <label for="solveCount" id="labelSolveQ">Ishlanadigan savollar soni *</label>
-                        <input type="number" id="solveCount" class="input" min="1" max="300" placeholder="Masalan: 10" />
-                    </div>
-                </div>
-
-                <div class="field">
-                    <label for="timeMinutes" id="labelTimeMin">Ajratilgan vaqt (daqiqada) *</label>
-                    <input type="number" id="timeMinutes" class="input" min="1" max="300" placeholder="Masalan: 15" />
-                </div>
-
-                <label class="switch-row" for="optEndMistakes">
-                    <div>
-                        <div class="switch-title" id="optEndMistakesTitle">Test yakunida xatolarni ko'rsatish</div>
-                        <div class="switch-sub" id="optEndMistakesSub">Noto'g'ri javob berilgan savollar va to'g'ri javoblar ro'yxati chiqadi</div>
-                    </div>
-                    <input type="checkbox" id="optEndMistakes" checked />
-                </label>
-
-                <label class="switch-row" for="optInstantAnswer">
-                    <div>
-                        <div class="switch-title" id="optInstantAnswerTitle">Har bir savolda darhol javobni ko'rsatish</div>
-                        <div class="switch-sub" id="optInstantAnswerSub">Variant tanlanganda shu zahoti to'g'ri yoki noto'g'riligi belgilanadi</div>
-                    </div>
-                    <input type="checkbox" id="optInstantAnswer" />
-                </label>
-
-                <div style="display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap;">
-                    <button class="btn btn-outline hidden" id="saveSettingsOnlyBtn" onclick="saveEditedSettingsDirectly()" style="flex: 1;">
-                        💾 Sozlamani saqlash
-                    </button>
-                    <button class="btn btn-primary" id="toQuestionsBtn" onclick="proceedToQuestions()" style="flex: 1.4;">
-                        Savollarni kiritishga o'tish →
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <section id="screen-questions" class="hidden">
-            <div class="card">
-                <div class="section-head">
-                    <div>
-                        <div class="section-title" id="qScreenTitle">Savollarni kiritish</div>
-                        <div style="font-size: 12px; color: var(--text-muted);" id="qProgressSummary">0 / 0 savol tayyor</div>
-                    </div>
-                    <button class="btn btn-outline btn-sm" onclick="showScreen('screen-setup')" id="backSetupBtn">← Sozlamalar</button>
-                </div>
-
-                <div class="tab-bar">
-                    <button class="tab-btn active" id="tabManualBtn" onclick="switchInputTab('manual')">✍️ Qo'lda</button>
-                    <button class="tab-btn" id="tabPasteBtn" onclick="switchInputTab('paste')">📋 AI / Matn</button>
-                    <button class="tab-btn" id="tabFileBtn" onclick="switchInputTab('file')">📁 Fayl</button>
-                </div>
-
-                <div id="panel-manual">
-                    <div class="q-nav-strip">
-                        <button class="btn btn-outline btn-sm" onclick="prevQuestion()">← Oldingi</button>
-                        <strong id="manualQIndicator" style="font-size: 13.5px;">Savol #1</strong>
-                        <button class="btn btn-outline btn-sm" onclick="nextQuestion()">Keyingi →</button>
-                    </div>
-
-                    <div class="field">
-                        <label id="labelQText">Savol matni *</label>
-                        <textarea id="qTextInput" class="input" rows="3" placeholder="Savol matnini kiriting..."></textarea>
-                    </div>
-
-                    <div id="optionsContainer"></div>
-
-                    <div style="display: flex; gap: 8px; margin-top: 8px; margin-bottom: 14px; flex-wrap: wrap;">
-                        <button class="btn btn-outline btn-sm" onclick="addOptionField()">+ Variant qo'shish</button>
-                        <button class="btn btn-outline btn-sm" onclick="removeOptionField()">− Variantni olib tashlash</button>
-                        <button class="btn btn-primary btn-sm" onclick="saveCurrentManualQuestion(true)" style="margin-left: auto;">✓ Saqlash va keyingi</button>
-                    </div>
-                </div>
-
-                <div id="panel-paste" class="hidden">
-                    <div class="guide-box" id="pasteGuideBox">
-                        <strong>Qulay format:</strong> Har bir savolni raqam bilan boshlang (masalan: <code>1. Savol matni?</code>), variantlarni <code>A)</code>, <code>B)</code>, <code>C)</code>, <code>D)</code> ko'rinishida yozing va to'g'ri variant oldiga <code>*</code> yoki oxiriga <code>Javob: B</code> deb yozing.
-                    </div>
-                    <div class="field">
-                        <textarea id="smartPasteInput" class="input" rows="8" placeholder="1. O'zbekiston poytaxti qaysi shahar?&#10;*A) Toshkent&#10;B) Samarqand&#10;C) Buxoro&#10;D) Xiva"></textarea>
-                    </div>
-                    <button class="btn btn-outline" onclick="parseSmartPasteText()" id="parsePasteBtn" style="margin-bottom: 12px;">
-                        ⚡ Matndan savollarni ajratish
-                    </button>
-                </div>
-
-                <div id="panel-file" class="hidden">
-                    <div class="guide-box" id="fileGuideBox">
-                        <strong>Qo'llab-quvvatlanadigan fayllar:</strong> <code>.docx</code>, <code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>, <code>.txt</code> (maksimum 300 ta savol, 10 MB).<br/>
-                        <strong>Excel ustunlari:</strong> A = Savol, B = A variant, C = B variant, D = C variant, E = D variant, F = To'g'ri javob (A/B/C/D).
-                    </div>
-
-                    <label class="upload-zone" for="questionFileInput">
-                        <div style="font-size: 28px; margin-bottom: 6px;">📄</div>
-                        <div style="font-size: 14px; font-weight: 700;" id="uploadZoneText">Word (.docx), Excel (.xlsx) yoki matn faylini tanlang</div>
-                        <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;" id="selectedFileName">Fayl tanlanmagan</div>
-                    </label>
-                    <input type="file" id="questionFileInput" class="hidden" accept=".docx,.xlsx,.xls,.csv,.txt" onchange="handleFileSelected(event)" />
-                </div>
-
-                <div class="q-list-preview">
-                    <div style="font-size: 12.5px; font-weight: 700; color: var(--text-muted);" id="qChipsLabel">Savollar ro'yxati (bosib o'tish mumkin):</div>
-                    <div class="q-chip-list" id="qChipsContainer"></div>
-                </div>
-
-                <button class="btn btn-success" id="finishPublishBtn" onclick="finishAndPublishTest()" style="margin-top: 18px;">
-                    🚀 Testni yakunlash va kod olish
-                </button>
-            </div>
-        </section>
-
-        <section id="screen-quiz" class="hidden">
-            <div class="card">
-                <div class="quiz-top">
-                    <div>
-                        <div style="font-size: 12px; color: var(--text-muted); font-weight: 700;" id="quizTitleLabel">Test</div>
-                        <div style="font-size: 15px; font-weight: 800;" id="quizStepLabel">Savol 1 / 10</div>
-                    </div>
-                    <div class="timer-badge" id="quizTimerBadge">15:00</div>
-                </div>
-
-                <div class="progress-track">
-                    <div class="progress-fill" id="quizProgressFill"></div>
-                </div>
-
-                <div class="quiz-q-text" id="quizQuestionText"></div>
-                <div id="quizChoicesContainer"></div>
-
-                <div style="display: flex; gap: 10px; margin-top: 16px;">
-                    <button class="btn btn-outline" id="prevQuizBtn" onclick="prevQuizQuestion()">← Oldingi</button>
-                    <button class="btn btn-primary" id="nextQuizBtn" onclick="nextQuizOrFinish()">Keyingi →</button>
-                </div>
-            </div>
-        </section>
-
-        <section id="screen-result" class="hidden">
-            <div class="card">
-                <div class="score-hero">
-                    <div class="score-circle" id="resultPercentCircle">0%</div>
-                    <div style="font-size: 20px; font-weight: 800; margin-bottom: 6px;" id="resultTitleText">Natija tayyor!</div>
-                    <div style="font-size: 14px; color: var(--text-muted);" id="resultSummaryText">0 / 0 to'g'ri javob</div>
-                </div>
-
-                <div id="mistakesSection" class="hidden" style="margin-bottom: 18px;">
-                    <div style="font-size: 15px; font-weight: 800; margin-bottom: 10px; color: var(--danger);" id="mistakesHeading">
-                        Xato qilingan savollar
-                    </div>
-                    <div id="mistakesList"></div>
-                </div>
-
-                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                    <button class="btn btn-primary" onclick="restartCurrentQuiz()" id="retryQuizBtn" style="flex: 1;">🔄 Qayta ishlash</button>
-                    <button class="btn btn-outline" onclick="goHome()" id="resultHomeBtn" style="flex: 1;">🏠 Bosh sahifa</button>
-                </div>
-            </div>
-        </section>
+        <div id="myTestContainer" class="hidden"></div>
     </div>
 
-    <script>
-        const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-        if (tg) {
-            tg.ready();
-            tg.expand();
+    <!-- 2. TEST SOZLAMALARI -->
+    <div id="screen-setup" class="card hidden">
+        <div style="margin-bottom:16px;">
+            <h3 style="margin:0 0 4px 0;" data-t="setupTitle">Test sozlamalari</h3>
+            <span style="font-size:13.5px; color:var(--muted);" data-t="setupSub">Asosiy parametrlarni kiriting va usulni tanlang</span>
+        </div>
+
+        <form autocomplete="off" onsubmit="return false;">
+            <div class="form-group">
+                <label data-t="testNameLabel">Test nomi</label>
+                <input type="text" id="testTitle" name="t_name_no_auto" autocomplete="off" class="enter-next" oninput="this.classList.remove('input-error')">
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label data-t="totalCountLabel">Jami savollar (maks. 300)</label>
+                    <input type="number" id="totalCount" name="t_tot_no_auto" autocomplete="off" class="enter-next" min="1" max="300" oninput="this.classList.remove('input-error')">
+                </div>
+                <div class="form-group">
+                    <label data-t="solveCountLabel">Nechtadan ishlanadi</label>
+                    <input type="number" id="solveCount" name="t_sol_no_auto" autocomplete="off" class="enter-next" min="1" max="300" oninput="this.classList.remove('input-error')">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label data-t="timeLabel">Vaqt (daqiqa)</label>
+                <input type="number" id="timeMinutes" name="t_time_no_auto" autocomplete="off" class="enter-next" min="1" max="300" oninput="this.classList.remove('input-error')">
+            </div>
+
+            <div class="settings-panel">
+                <div class="switch-row">
+                    <span style="font-size:13.5px; font-weight:600;" data-t="showEndMistakes">Oxirida xatolarni ko‘rsatish</span>
+                    <label class="switch">
+                        <input type="checkbox" id="optEndMistakes" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="switch-row">
+                    <span style="font-size:13.5px; font-weight:600;" data-t="showInstantAnswer">Xatoda darhol to‘g‘risini ko‘rsatish</span>
+                    <label class="switch">
+                        <input type="checkbox" id="optInstantAnswer">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <button type="button" id="saveSettingsOnlyBtn" class="btn btn-success hidden" onclick="saveEditedSettingsDirectly()" data-t="saveSettingsBtn">💾 O‘zgarishlarni saqlash</button>
+
+            <button type="button" class="btn btn-primary" onclick="initManualEditor()" data-t="manualModeBtn">✍️ Savollarni kiritish / tahrirlash</button>
+
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:10px;">
+                <button type="button" class="btn btn-outline" style="margin-bottom:0" onclick="triggerFileImport('.docx')" data-t="wordImportBtn">📄 Word (.docx)</button>
+                <button type="button" class="btn btn-outline" style="margin-bottom:0" onclick="triggerFileImport('.xlsx,.xls')" data-t="excelImportBtn">📊 Excel (.xlsx)</button>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" style="width:100%; font-size:13px; color:var(--muted);" onclick="openSampleModal()" data-t="viewSampleBtn">👁️ Word va Excel namunasini ko‘rish</button>
+            <input type="file" id="hiddenFileInput" class="hidden" onchange="handleFileSelected(event)">
+        </form>
+    </div>
+
+    <!-- 3. QO'LDA TEST TUZISH OYNASI -->
+    <div id="screen-editor" class="card hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong id="editorHeader" style="font-size:16px;">1 / 10</strong>
+            <span style="font-size:12.5px; font-weight:700; color:var(--primary);" id="editorProgressText">0 ta tayyor</span>
+        </div>
+
+        <div class="ai-banner">
+            🤖 <strong>AI Super-Paste:</strong> ChatGPT yoki Gemini’dan tuzdirilgan <b>1 ta yoki bir nechta testni birdaniga</b> nusxalab "Savol matni" qatoriga tashlang (maksimum 300 ta savol).
+        </div>
+
+        <div id="editorNav" class="nav-grid"></div>
+
+        <form autocomplete="off" onsubmit="return false;">
+            <div class="form-group">
+                <label data-t="questionLabel">Savol matni</label>
+                <textarea id="qText" rows="2" autocomplete="off" class="enter-next" oninput="saveDraftEditor()" onpaste="handleSmartPaste(event)"></textarea>
+            </div>
+
+            <label data-t="optionsLabel">Variantlar (To‘g‘ri javobni belgilang)</label>
+            <div class="option-row">
+                <input type="radio" name="correctOpt" value="0" onchange="saveDraftEditor()">
+                <input type="text" id="opt0" autocomplete="off" class="enter-next" placeholder="A variant" oninput="saveDraftEditor()">
+            </div>
+            <div class="option-row">
+                <input type="radio" name="correctOpt" value="1" onchange="saveDraftEditor()">
+                <input type="text" id="opt1" autocomplete="off" class="enter-next" placeholder="B variant" oninput="saveDraftEditor()">
+            </div>
+            <div class="option-row">
+                <input type="radio" name="correctOpt" value="2" onchange="saveDraftEditor()">
+                <input type="text" id="opt2" autocomplete="off" class="enter-next" placeholder="C variant" oninput="saveDraftEditor()">
+            </div>
+            <div class="option-row">
+                <input type="radio" name="correctOpt" value="3" onchange="saveDraftEditor()">
+                <input type="text" id="opt3" autocomplete="off" class="enter-next" placeholder="D variant" oninput="saveDraftEditor()">
+            </div>
+        </form>
+
+        <div style="display:flex; gap:10px; margin-top:16px;">
+            <button class="btn btn-outline" style="margin-bottom:0" onclick="saveCurrentQuestion(true)" data-t="nextQBtn">Keyingi ➡️</button>
+            <button id="finishTestBtnEl" class="btn btn-primary" style="margin-bottom:0" onclick="finishAndPublishTest()" data-t="finishTestBtn">✅ Testni saqlash</button>
+        </div>
+    </div>
+
+    <!-- 4. KOD OLISH OYNASI -->
+    <div id="screen-code" class="card hidden">
+        <h3 style="margin-top:0; text-align:center;" data-t="testReadyTitle">Test muvaffaqiyatli saqlandi!</h3>
+        <p id="codeSubText" style="text-align:center; color:var(--muted); font-size:14px;" data-t="shareCodeSub">Ushbu kodni test ishlovchilarga yuboring (ustiga bosib nusxalang):</p>
+        <div id="generatedCode" class="code-box" onclick="copyCodeText()" style="cursor:pointer;" title="Nusxalash">000000</div>
+        <p id="botSentNotice" style="text-align:center; color:var(--success); font-size:13px; font-weight:600; margin-top:10px;"></p>
+        <button class="btn btn-primary" style="margin-top:14px;" onclick="goHome()" data-t="home">Asosiy sahifa</button>
+    </div>
+
+    <!-- 5. KOD KIRITISH OYNASI -->
+    <div id="screen-start" class="card hidden">
+        <h3 style="margin-top:0" data-t="enterCodeTitle">Test kodini kiriting</h3>
+        <input
+            type="text"
+            id="inputTestCode"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="6"
+            autocomplete="off"
+            placeholder="000000"
+            oninput="this.value = this.value.replace(/\D/g, '').slice(0, 6)"
+            onkeydown="if(event.key==='Enter'){ event.preventDefault(); fetchAndStartTest(); }"
+            style="margin-bottom:14px; text-align:center; font-size:22px; font-weight:800; letter-spacing:0.18em;"
+        >
+        <button class="btn btn-primary" onclick="fetchAndStartTest()" data-t="startTestBtn">▶️ Testni boshlash</button>
+    </div>
+
+    <!-- 6. TEST ISHLASH OYNASI -->
+    <div id="screen-play" class="card hidden">
+        <div class="stats-bar">
+            <span id="playTitle" style="max-width:45%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Test</span>
+            <span style="color:var(--success);">✅ <span id="correctCounter">0</span> / <span id="totalPlayCounter">0</span></span>
+            <span>⏱ <span id="timerDisplay">00:00</span></span>
+        </div>
+
+        <div id="playNav" class="nav-grid"></div>
+
+        <div id="playQuestionText" style="font-size:16px; font-weight:700; margin-bottom:14px; line-height:1.5;"></div>
+        <div id="playOptionsList"></div>
+
+        <button id="confirmAnswerBtn" class="btn btn-primary" style="margin-top:10px;" onclick="submitAnswer()" data-t="confirmBtn">Belgilash</button>
+        <button id="nextAfterInstantBtn" class="btn btn-outline hidden" style="margin-top:10px;" onclick="goNextPlayQuestion()" data-t="nextQBtn">Keyingi ➡️</button>
+        <button id="finishExamBtn" class="btn btn-primary hidden" style="margin-top:10px;" onclick="finishPlayTest()" data-t="finishExamBtn">🏁 Testni yakunlash</button>
+    </div>
+
+    <!-- 7. NATIJA OYNASI -->
+    <div id="screen-result" class="card hidden">
+        <h2 style="margin-top:0; text-align:center;" data-t="resultTitle">Test natijasi</h2>
+        <div id="resultScoreBox" class="code-box" style="font-size:22px; letter-spacing:0.06em; margin-bottom:14px;"></div>
+        <div id="mistakesContainer"></div>
+        <button class="btn btn-primary" onclick="restartCurrentTest()" data-t="retryBtn">🔄 Qayta ishlash</button>
+        <button class="btn btn-outline" onclick="goHome()" data-t="home">Asosiy sahifa</button>
+    </div>
+</div>
+
+<script>
+const MAX_QUESTIONS = 300;
+const MAX_USER_TESTS = 2;
+const BRAND_NAME = "Testora Quiz";
+
+const translations = {
+    uz: {
+        home: "Asosiy sahifa",
+        welcomeTitle: `${BRAND_NAME} Platformasi`,
+        welcomeSub: "2 tagacha test jamlanmasi tuzing yoki maxsus 6 xonali kod orqali bilimingizni sinang.",
+        startTestBtn: "▶️ Testni boshlash",
+        createTestBtn: "✍️ Testni tuzish",
+        addAnotherTestBtn: "➕ Yana test tuzish (2 tagacha)",
+        setupTitle: "Test sozlamalari",
+        setupSub: "Asosiy parametrlarni kiriting va usulni tanlang",
+        testNameLabel: "Test nomi",
+        testNamePlaceholder: "",
+        totalCountLabel: "Jami savollar (maks. 300)",
+        solveCountLabel: "Nechtadan ishlanadi",
+        timeLabel: "Vaqt (daqiqa)",
+        showEndMistakes: "Oxirida xatolarni ko‘rsatish",
+        showInstantAnswer: "Xatoda darhol to‘g‘risini ko‘rsatish",
+        saveSettingsBtn: "💾 O‘zgarishlarni saqlash",
+        manualModeBtn: "✍️ Savollarni kiritish / tahrirlash",
+        wordImportBtn: "📄 Word (.docx)",
+        excelImportBtn: "📊 Excel (.xlsx)",
+        viewSampleBtn: "👁️ Word va Excel namunasini ko‘rish",
+        sampleModalTitle: "📄 Word va Excel fayl namunasi",
+        gotItBtn: "Tushunarli",
+        questionLabel: "Savol matni",
+        optionsLabel: "Variantlar (To‘g‘ri javobni belgilang)",
+        nextQBtn: "Keyingi ➡️",
+        finishTestBtn: "✅ Testni saqlash",
+        testReadyTitle: "Test muvaffaqiyatli saqlandi!",
+        shareCodeSub: "Ushbu kodni test ishlovchilarga yuboring (ustiga bosib nusxalang):",
+        enterCodeTitle: "Test kodini kiriting",
+        myTestBadge: "📌 Mening test jamlanmalarim (Maksimum 2 ta)",
+        editTestBtn: "✏️ Tahrirlash",
+        deleteTestBtn: "🗑️ O‘chirish",
+        confirmDeleteTitle: "Testni o‘chirish",
+        confirmDeleteMsg: "Rostdan ham ushbu test jamlanmasini o‘chirmoqchimisiz?",
+        confirmLeaveTitle: "Jarayonni to‘xtatish",
+        confirmLeaveMsg: "Asosiy sahifaga qaytsangiz joriy jarayon to‘xtatiladi. Davom etasizmi?",
+        cancelBtn: "Bekor qilish",
+        yesContinueBtn: "Ha, davom etish",
+        confirmBtn: "Belgilash",
+        finishExamBtn: "🏁 Testni yakunlash",
+        resultTitle: "Test natijasi",
+        retryBtn: "🔄 Qayta ishlash",
+        mistakesHeader: "❌ Xato qilingan savollar:",
+        fillAllWarning: "Iltimos, qizil bilan belgilangan maydonlarni to‘ldiring!",
+        maxLimitWarning: "Savollar soni maksimum 300 tadan oshmasligi kerak!",
+        maxTestsWarning: "Maksimum 2 ta test jamlanmasi yaratish mumkin!"
+    },
+    ru: {
+        home: "Главная",
+        welcomeTitle: `Платформа ${BRAND_NAME}`,
+        welcomeSub: "Создавайте до 2 наборов тестов или проходите их по 6-значному коду.",
+        startTestBtn: "▶️ Начать тест",
+        createTestBtn: "✍️ Создать тест",
+        addAnotherTestBtn: "➕ Создать ещё тест (до 2)",
+        setupTitle: "Настройки теста",
+        setupSub: "Укажите основные параметры и выберите способ ввода",
+        testNameLabel: "Название теста",
+        testNamePlaceholder: "",
+        totalCountLabel: "Всего вопросов (макс. 300)",
+        solveCountLabel: "Сколько решать",
+        timeLabel: "Время (минут)",
+        showEndMistakes: "Показать ошибки в конце",
+        showInstantAnswer: "Сразу показывать правильный ответ",
+        saveSettingsBtn: "💾 Сохранить изменения",
+        manualModeBtn: "✍️ Ввод / редактирование вопросов",
+        wordImportBtn: "📄 Word (.docx)",
+        excelImportBtn: "📊 Excel (.xlsx)",
+        viewSampleBtn: "👁️ Посмотреть пример Word и Excel",
+        sampleModalTitle: "📄 Пример файлов Word и Excel",
+        gotItBtn: "Понятно",
+        questionLabel: "Текст вопроса",
+        optionsLabel: "Варианты (отметьте правильный)",
+        nextQBtn: "Следующий ➡️",
+        finishTestBtn: "✅ Сохранить тест",
+        testReadyTitle: "Тест успешно сохранён!",
+        shareCodeSub: "Отправьте этот код участникам (нажмите, чтобы скопировать):",
+        enterCodeTitle: "Введите код теста",
+        myTestBadge: "📌 Мои наборы тестов (Максимум 2)",
+        editTestBtn: "✏️ Редактировать",
+        deleteTestBtn: "🗑️ Удалить",
+        confirmDeleteTitle: "Удаление теста",
+        confirmDeleteMsg: "Вы действительно хотите удалить этот набор тестов?",
+        confirmLeaveTitle: "Прервать процесс?",
+        confirmLeaveMsg: "При возврате на главную текущий процесс будет сброшен. Продолжить?",
+        cancelBtn: "Отмена",
+        yesContinueBtn: "Да, продолжить",
+        confirmBtn: "Ответить",
+        finishExamBtn: "🏁 Завершить тест",
+        resultTitle: "Результат теста",
+        retryBtn: "🔄 Пройти заново",
+        mistakesHeader: "❌ Ошибки в вопросах:",
+        fillAllWarning: "Пожалуйста, заполните выделенные красным поля!",
+        maxLimitWarning: "Количество вопросов не должно превышать 300!",
+        maxTestsWarning: "Можно создать максимум 2 набора тестов!"
+    },
+    en: {
+        home: "Home",
+        welcomeTitle: `${BRAND_NAME} Platform`,
+        welcomeSub: "Create up to 2 test sets or take an exam using a 6-digit code.",
+        startTestBtn: "▶️ Start Test",
+        createTestBtn: "✍️ Create Test",
+        addAnotherTestBtn: "➕ Create Another Test (Up to 2)",
+        setupTitle: "Test Settings",
+        setupSub: "Enter basic parameters and choose input method",
+        testNameLabel: "Test Title",
+        testNamePlaceholder: "",
+        totalCountLabel: "Total Questions (max 300)",
+        solveCountLabel: "Questions to Solve",
+        timeLabel: "Time (minutes)",
+        showEndMistakes: "Show mistakes at the end",
+        showInstantAnswer: "Show correct answer immediately",
+        saveSettingsBtn: "💾 Save Changes",
+        manualModeBtn: "✍️ Enter / Edit Questions",
+        wordImportBtn: "📄 Word (.docx)",
+        excelImportBtn: "📊 Excel (.xlsx)",
+        viewSampleBtn: "👁️ View Word & Excel Sample",
+        sampleModalTitle: "📄 Word & Excel File Sample",
+        gotItBtn: "Got it",
+        questionLabel: "Question Text",
+        optionsLabel: "Options (Select the correct answer)",
+        nextQBtn: "Next ➡️",
+        finishTestBtn: "✅ Save Test",
+        testReadyTitle: "Test Saved Successfully!",
+        shareCodeSub: "Share this code with participants (click to copy):",
+        enterCodeTitle: "Enter Test Code",
+        myTestBadge: "📌 My Test Sets (Maximum 2)",
+        editTestBtn: "✏️ Edit",
+        deleteTestBtn: "🗑️ Delete",
+        confirmDeleteTitle: "Delete Test",
+        confirmDeleteMsg: "Are you sure you want to delete this test set?",
+        confirmLeaveTitle: "Stop Session?",
+        confirmLeaveMsg: "Returning home will clear your current session. Continue?",
+        cancelBtn: "Cancel",
+        yesContinueBtn: "Yes, Continue",
+        confirmBtn: "Submit Answer",
+        finishExamBtn: "🏁 Finish Test",
+        resultTitle: "Test Result",
+        retryBtn: "🔄 Retake Test",
+        mistakesHeader: "❌ Incorrect Questions:",
+        fillAllWarning: "Please fill in the highlighted fields!",
+        maxLimitWarning: "Maximum number of questions allowed is 300!",
+        maxTestsWarning: "You can create up to 2 test sets!"
+    }
+};
+
+let currentLang = "uz";
+let questions = [];
+let currentIndex = 0;
+let editingCode = null;
+let isSavingTest = false;
+
+const tg = window.Telegram?.WebApp;
+const urlUid = new URLSearchParams(window.location.search).get("uid");
+const tgUserId = tg?.initDataUnsafe?.user?.id?.toString() || urlUid || "local_guest";
+
+let activeTestRaw = null;
+let playQuestions = [];
+let playIndex = 0;
+let selectedOptionIdx = null;
+let timerInterval = null;
+let secondsLeft = 0;
+
+let confirmResolver = null;
+
+function customConfirm(title, message) {
+    document.getElementById("confirmModalTitle").textContent = title;
+    document.getElementById("confirmModalText").textContent = message;
+    document.getElementById("confirmModal").classList.remove("hidden");
+    return new Promise(resolve => {
+        confirmResolver = resolve;
+    });
+}
+
+function resolveConfirm(result) {
+    document.getElementById("confirmModal").classList.add("hidden");
+    if (confirmResolver) {
+        confirmResolver(result);
+        confirmResolver = null;
+    }
+}
+
+function showToast(msg, type = "info") {
+    const box = document.getElementById("toastBox");
+    const div = document.createElement("div");
+    div.className = `toast ${type}`;
+    const icon = type === "error" ? "⚠️" : (type === "success" ? "✅" : "ℹ️");
+    div.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+    box.appendChild(div);
+    setTimeout(() => {
+        div.style.opacity = "0";
+        div.style.transition = "0.25s";
+        setTimeout(() => div.remove(), 260);
+    }, 3500);
+}
+
+function openSampleModal() {
+    document.getElementById("sampleModal").classList.remove("hidden");
+}
+
+function closeSampleModal() {
+    document.getElementById("sampleModal").classList.add("hidden");
+}
+
+function copyCodeText() {
+    const code = document.getElementById("generatedCode").textContent;
+    navigator.clipboard.writeText(code).then(() => showToast(`Kod nusxalandi: ${code}`, "success"));
+}
+
+function setLang(lang) {
+    if (!translations[lang]) lang = "uz";
+    currentLang = lang;
+    localStorage.setItem("testoraquiz_lang", lang);
+    document.querySelectorAll(".lang-group button").forEach(b => b.classList.remove("active"));
+    document.getElementById("lang-" + lang).classList.add("active");
+    document.querySelectorAll("[data-t]").forEach(el => {
+        const key = el.getAttribute("data-t");
+        if (translations[lang][key]) el.textContent = translations[lang][key];
+    });
+    const titleInput = document.getElementById("testTitle");
+    if (titleInput) {
+        titleInput.placeholder = translations[lang].testNamePlaceholder || "";
+    }
+    renderMyTestCard();
+}
+
+function showScreen(id) {
+    if (id !== "screen-play" && timerInterval) {
+        clearInterval(timerInterval);
+    }
+    document.querySelectorAll(".card").forEach(c => c.classList.add("hidden"));
+    document.getElementById(id).classList.remove("hidden");
+    document.getElementById("homeBtn").classList.toggle("hidden", id === "screen-home");
+    document.getElementById("homeControls").classList.toggle("hidden", id !== "screen-home");
+    if (id === "screen-start") {
+        const codeInput = document.getElementById("inputTestCode");
+        if (codeInput) setTimeout(() => codeInput.focus(), 50);
+    }
+}
+
+async function confirmGoHome() {
+    const inEditor = !document.getElementById("screen-editor").classList.contains("hidden");
+    const inPlay = !document.getElementById("screen-play").classList.contains("hidden");
+    if (inEditor || inPlay) {
+        const t = translations[currentLang];
+        const ok = await customConfirm(t.confirmLeaveTitle, t.confirmLeaveMsg);
+        if (!ok) return;
+        localStorage.removeItem("testoraquiz_draft_editor");
+        localStorage.removeItem("testoraquiz_active_play");
+    }
+    goHome();
+}
+
+function goHome() {
+    renderMyTestCard();
+    showScreen("screen-home");
+}
+
+function getSavedMyTests() {
+    try {
+        const raw = localStorage.getItem("testoraquiz_my_tests");
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed.slice(0, MAX_USER_TESTS);
+        }
+        const legacy = localStorage.getItem("testoraquiz_my_test") || localStorage.getItem("sinovhub_my_test");
+        if (legacy) {
+            const one = JSON.parse(legacy);
+            const arr = one && typeof one === "object" ? [one] : [];
+            localStorage.setItem("testoraquiz_my_tests", JSON.stringify(arr));
+            localStorage.removeItem("testoraquiz_my_test");
+            localStorage.removeItem("sinovhub_my_test");
+            return arr;
+        }
+    } catch (e) {}
+    return [];
+}
+
+function setSavedMyTests(list) {
+    localStorage.setItem("testoraquiz_my_tests", JSON.stringify((list || []).slice(0, MAX_USER_TESTS)));
+}
+
+function upsertSavedMyTest(testObj) {
+    if (!testObj || !testObj.code) return;
+    const current = getSavedMyTests();
+    const idx = current.findIndex(item => String(item.code) === String(testObj.code));
+    if (idx >= 0) {
+        current[idx] = testObj;
+    } else {
+        current.unshift(testObj);
+    }
+    setSavedMyTests(current.slice(0, MAX_USER_TESTS));
+}
+
+function saveDraftEditor() {
+    if (document.getElementById("screen-editor").classList.contains("hidden")) return;
+    const q = document.getElementById("qText").value;
+    const opts = [0,1,2,3].map(i => document.getElementById("opt" + i).value);
+    const checked = document.querySelector("input[name='correctOpt']:checked");
+    questions[currentIndex] = {
+        q, opts, correct: checked ? parseInt(checked.value) : null
+    };
+    renderNavGrid();
+
+    const draft = {
+        editingCode,
+        title: document.getElementById("testTitle").value,
+        solveCount: document.getElementById("solveCount").value,
+        timeMinutes: document.getElementById("timeMinutes").value,
+        showEndMistakes: document.getElementById("optEndMistakes").checked,
+        showInstantAnswer: document.getElementById("optInstantAnswer").checked,
+        questions,
+        currentIndex
+    };
+    localStorage.setItem("testoraquiz_draft_editor", JSON.stringify(draft));
+}
+
+function saveActivePlayState() {
+    if (!activeTestRaw || !playQuestions.length) return;
+    const state = {
+        activeTestRaw,
+        playQuestions,
+        playIndex,
+        endTimestamp: Date.now() + (secondsLeft * 1000)
+    };
+    localStorage.setItem("testoraquiz_active_play", JSON.stringify(state));
+}
+
+function syncMyTestFromServer() {
+    return fetch(`/api/my-test/${encodeURIComponent(tgUserId)}`)
+        .then(r => r.json())
+        .then(d => {
+            if (d.success && d.test) {
+                const current = getSavedMyTests();
+                const exists = current.some(item => String(item.code) === String(d.test.code));
+                if (!exists) {
+                    setSavedMyTests([d.test, ...current].slice(0, MAX_USER_TESTS));
+                }
+            }
+            renderMyTestCard();
+        })
+        .catch(() => {});
+}
+
+(function initApp() {
+    localStorage.removeItem("sinovhub_draft_editor");
+    localStorage.removeItem("sinovhub_active_play");
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const botLang = urlParams.get("lang");
+    if (botLang && translations[botLang]) {
+        localStorage.setItem("testoraquiz_lang", botLang);
+    }
+    const savedLang = localStorage.getItem("testoraquiz_lang") || localStorage.getItem("sinovhub_lang");
+    setLang(botLang || savedLang || "uz");
+    renderMyTestCard();
+    syncMyTestFromServer();
+
+    const savedPlay = localStorage.getItem("testoraquiz_active_play");
+    if (savedPlay) {
+        try {
+            const st = JSON.parse(savedPlay);
+            activeTestRaw = st.activeTestRaw;
+            playQuestions = st.playQuestions;
+            playIndex = st.playIndex || 0;
+            secondsLeft = Math.max(0, Math.floor((st.endTimestamp - Date.now()) / 1000));
+
+            document.getElementById("playTitle").textContent = activeTestRaw.title;
+            const correctCount = playQuestions.filter(q => q.isRight === true).length;
+            document.getElementById("correctCounter").textContent = correctCount;
+            document.getElementById("totalPlayCounter").textContent = playQuestions.length;
+
+            if (secondsLeft <= 0) {
+                finishPlayTest();
+            } else {
+                startTimer();
+                showScreen("screen-play");
+                renderPlayQuestion();
+            }
+            return;
+        } catch (e) {
+            localStorage.removeItem("testoraquiz_active_play");
+        }
+    }
+
+    const savedDraft = localStorage.getItem("testoraquiz_draft_editor");
+    if (savedDraft) {
+        try {
+            const dr = JSON.parse(savedDraft);
+            editingCode = dr.editingCode;
+            document.getElementById("testTitle").value = dr.title || "";
+            document.getElementById("totalCount").value = dr.questions ? Math.min(dr.questions.length, MAX_QUESTIONS) : "";
+            document.getElementById("solveCount").value = dr.solveCount || "";
+            document.getElementById("timeMinutes").value = dr.timeMinutes || "";
+            document.getElementById("optEndMistakes").checked = dr.showEndMistakes !== false;
+            document.getElementById("optInstantAnswer").checked = Boolean(dr.showInstantAnswer);
+            questions = (dr.questions || []).slice(0, MAX_QUESTIONS);
+            if (questions.length > 0) {
+                loadQuestionToForm(Math.min(dr.currentIndex || 0, questions.length - 1));
+                showScreen("screen-editor");
+            }
+        } catch (e) {
+            localStorage.removeItem("testoraquiz_draft_editor");
+        }
+    }
+})();
+
+function renderMyTestCard() {
+    const tests = getSavedMyTests();
+    const container = document.getElementById("myTestContainer");
+    const createBtn = document.getElementById("createTestMainBtn");
+    const t = translations[currentLang];
+
+    if (!tests.length) {
+        container.classList.add("hidden");
+        createBtn.classList.remove("hidden");
+        createBtn.textContent = t.createTestBtn;
+        return;
+    }
+
+    container.classList.remove("hidden");
+
+    if (tests.length < MAX_USER_TESTS) {
+        createBtn.classList.remove("hidden");
+        createBtn.textContent = t.addAnotherTestBtn;
+    } else {
+        createBtn.classList.add("hidden");
+    }
+
+    const cardsHtml = tests.map(test => `
+        <div class="my-test-box">
+            <div style="font-size:17px; font-weight:800; margin-bottom:8px;">${test.title}</div>
+            <div class="my-test-meta">
+                <span>🔑 Kod: <strong>${test.code}</strong></span>
+                <span>•</span>
+                <span>📝 ${test.solveCount} / ${test.questions.length}</span>
+                <span>•</span>
+                <span>⏱ ${test.timeMinutes} min</span>
+            </div>
+            <div style="display:flex; gap:8px;">
+                <button class="btn btn-outline btn-sm" onclick="editMyTest('${test.code}')">${t.editTestBtn}</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteMyTest('${test.code}')">${t.deleteTestBtn}</button>
+            </div>
+        </div>
+    `).join("");
+
+    container.innerHTML = `
+        <div style="margin-top: 16px;">
+            <div style="font-size:12.5px; color:var(--primary); font-weight:700; margin-bottom:4px;">${t.myTestBadge}</div>
+            ${cardsHtml}
+        </div>
+    `;
+}
+
+async function deleteMyTest(code) {
+    const t = translations[currentLang];
+    const ok = await customConfirm(t.confirmDeleteTitle, t.confirmDeleteMsg);
+    if (!ok) return;
+
+    await fetch(`/api/test/${code}`, { method: "DELETE" }).catch(() => {});
+    const filtered = getSavedMyTests().filter(item => String(item.code) !== String(code));
+    setSavedMyTests(filtered);
+    renderMyTestCard();
+    showToast("Test jamlanmasi o‘chirildi", "success");
+}
+
+function openNewTestSetup() {
+    const tests = getSavedMyTests();
+    if (tests.length >= MAX_USER_TESTS) {
+        showToast(translations[currentLang].maxTestsWarning, "error");
+        return;
+    }
+
+    editingCode = null;
+    questions = [];
+    document.getElementById("testTitle").value = "";
+    document.getElementById("totalCount").value = "";
+    document.getElementById("solveCount").value = "";
+    document.getElementById("timeMinutes").value = "";
+    document.getElementById("optEndMistakes").checked = true;
+    document.getElementById("optInstantAnswer").checked = false;
+    document.getElementById("saveSettingsOnlyBtn").classList.add("hidden");
+    document.querySelectorAll(".input-error").forEach(el => el.classList.remove("input-error"));
+    showScreen("screen-setup");
+}
+
+function editMyTest(code) {
+    const tests = getSavedMyTests();
+    const test = tests.find(item => String(item.code) === String(code));
+    if (!test) return;
+
+    editingCode = test.code;
+    questions = JSON.parse(JSON.stringify(test.questions)).slice(0, MAX_QUESTIONS);
+
+    document.getElementById("testTitle").value = test.title;
+    document.getElementById("totalCount").value = questions.length;
+    document.getElementById("solveCount").value = test.solveCount;
+    document.getElementById("timeMinutes").value = test.timeMinutes;
+    document.getElementById("optEndMistakes").checked = test.showEndMistakes;
+    document.getElementById("optInstantAnswer").checked = test.showInstantAnswer;
+    document.getElementById("saveSettingsOnlyBtn").classList.remove("hidden");
+
+    showScreen("screen-setup");
+}
+
+async function saveEditedSettingsDirectly() {
+    if (!editingCode || !questions.length) return;
+    if (!validateSetupFields(true)) return;
+
+    const total = parseInt(document.getElementById("totalCount").value);
+    if (total !== questions.length) {
+        showToast(`Sizda hozir ${questions.length} ta savol bor. Savollar sonini o‘zgartirish uchun pastdagi tugmadan kiring!`, "error");
+        return;
+    }
+
+    const solveCount = Math.min(parseInt(document.getElementById("solveCount").value), questions.length);
+    const payload = {
+        ownerId: tgUserId,
+        code: editingCode,
+        title: document.getElementById("testTitle").value.trim(),
+        solveCount,
+        timeMinutes: parseInt(document.getElementById("timeMinutes").value),
+        showEndMistakes: document.getElementById("optEndMistakes").checked,
+        showInstantAnswer: document.getElementById("optInstantAnswer").checked,
+        questions
+    };
+
+    try {
+        const res = await fetch("/api/save-test", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            payload.code = data.code;
+            upsertSavedMyTest(payload);
+            showToast("Test sozlamalari saqlandi!", "success");
+            goHome();
+        } else {
+            showToast(data.message || "Saqlashda xatolik yuz berdi!", "error");
+        }
+    } catch (err) {
+        showToast("Server bilan aloqa yo‘q!", "error");
+    }
+}
+
+document.addEventListener("keydown", function(e) {
+    if (e.key === "Enter" && e.target.classList.contains("enter-next")) {
+        e.preventDefault();
+        const inputs = Array.from(document.querySelectorAll(".card:not(.hidden) .enter-next"));
+        const idx = inputs.indexOf(e.target);
+        if (idx > -1 && idx < inputs.length - 1) {
+            inputs[idx + 1].focus();
+        }
+    }
+});
+
+function validateSetupFields(requireTotal = true) {
+    const titleEl = document.getElementById("testTitle");
+    const totalEl = document.getElementById("totalCount");
+    const solveEl = document.getElementById("solveCount");
+    const timeEl = document.getElementById("timeMinutes");
+
+    let valid = true;
+    const totalVal = parseInt(totalEl.value);
+    const solveVal = parseInt(solveEl.value);
+
+    if (!titleEl.value.trim()) { titleEl.classList.add("input-error"); valid = false; }
+    if (requireTotal && (!totalVal || totalVal < 1)) { totalEl.classList.add("input-error"); valid = false; }
+    if (!solveVal || solveVal < 1) { solveEl.classList.add("input-error"); valid = false; }
+    if (!parseInt(timeEl.value) || parseInt(timeEl.value) < 1) { timeEl.classList.add("input-error"); valid = false; }
+
+    if (!valid) {
+        showToast(translations[currentLang].fillAllWarning, "error");
+        return false;
+    }
+
+    if ((requireTotal && totalVal > MAX_QUESTIONS) || solveVal > MAX_QUESTIONS) {
+        if (totalVal > MAX_QUESTIONS) totalEl.classList.add("input-error");
+        if (solveVal > MAX_QUESTIONS) solveEl.classList.add("input-error");
+        showToast(translations[currentLang].maxLimitWarning, "error");
+        return false;
+    }
+
+    return true;
+}
+
+function triggerFileImport(acceptExt) {
+    if (!validateSetupFields(false)) return;
+    const input = document.getElementById("hiddenFileInput");
+    input.accept = acceptExt;
+    input.value = "";
+    input.click();
+}
+
+async function handleFileSelected(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+        const res = await fetch("/api/import-file", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok || !data.success) return showToast(data.message || "Faylni o‘qib bo‘lmadi!", "error");
+
+        if (data.questions.length > MAX_QUESTIONS) {
+            return showToast(`Faylda ${data.questions.length} ta savol bor. Maksimal ${MAX_QUESTIONS} tagacha yuklash mumkin!`, "error");
         }
 
-        const MAX_QUESTIONS = 300;
-        const MAX_USER_TESTS = 2;
+        questions = data.questions;
+        document.getElementById("totalCount").value = questions.length;
+        currentIndex = 0;
+        loadQuestionToForm(0);
+        showScreen("screen-editor");
+        saveDraftEditor();
+        showToast(`${questions.length} ta savol muvaffaqiyatli yuklandi!`, "success");
+    } catch (err) {
+        showToast("Server bilan aloqa yo‘q!", "error");
+    }
+}
 
-        const urlParams = new URLSearchParams(window.location.search);
-        const tgUserId =
-            (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) ||
-            urlParams.get("uid") ||
-            "guest_" + (localStorage.getItem("testora_guest_id") || (() => {
-                const id = Math.random().toString(36).slice(2, 10);
-                localStorage.setItem("testora_guest_id", id);
-                return id;
-            })());
+function initManualEditor() {
+    if (!validateSetupFields(true)) return;
+    const total = Math.min(parseInt(document.getElementById("totalCount").value), MAX_QUESTIONS);
 
-        let currentLang = urlParams.get("lang") || localStorage.getItem("testora_lang") || "uz";
-        if (!["uz", "ru", "en"].includes(currentLang)) currentLang = "uz";
+    if (questions.length < total) {
+        const extra = Array.from({ length: total - questions.length }, () => ({
+            q: "", opts: ["", "", "", ""], correct: null
+        }));
+        questions = questions.concat(extra);
+    } else if (questions.length > total) {
+        questions = questions.slice(0, total);
+    }
 
-        let currentTheme = localStorage.getItem("testora_theme") || (tg && tg.colorScheme) || "light";
+    currentIndex = 0;
+    loadQuestionToForm(0);
+    showScreen("screen-editor");
+    saveDraftEditor();
+}
 
-        const translations = {
-            uz: {
-                brandSub: "Aqlli test va imtihon platformasi",
-                heroTitle: "Imtihon va bilimlarni sinashning aqlli usuli",
-                heroDesc: "O'zingiz 2 tagacha test jamlanmasi yarating, 6 xonali kod oling yoki tayyor kod orqali testni tezkor ishlang.",
-                createTestBtn: "➕ Test tuzish",
-                addAnotherTestBtn: "➕ Yana test tuzish (2 tagacha)",
-                enterCodeLabel: "Tayyor test kodi bormi? (6 xonali kod)",
-                joinTestBtn: "Kirish",
-                myTestBadge: "📌 Mening test jamlanmalarim (Maksimum 2 ta)",
-                editTestBtn: "✏️ Tahrirlash",
-                deleteTestBtn: "🗑 O'chirish",
-                setupTitle: "Test sozlamalari",
-                backHomeBtn1: "← Bosh sahifa",
-                labelTestName: "Test nomi *",
-                labelTotalQ: "Jami savollar soni *",
-                labelSolveQ: "Ishlanadigan savollar soni *",
-                labelTimeMin: "Ajratilgan vaqt (daqiqada) *",
-                optEndMistakesTitle: "Test yakunida xatolarni ko'rsatish",
-                optEndMistakesSub: "Noto'g'ri javob berilgan savollar va to'g'ri javoblar ro'yxati chiqadi",
-                optInstantAnswerTitle: "Har bir savolda darhol javobni ko'rsatish",
-                optInstantAnswerSub: "Variant tanlanganda shu zahoti to'g'ri yoki noto'g'riligi belgilanadi",
-                saveSettingsOnlyBtn: "💾 Sozlamani saqlash",
-                toQuestionsBtn: "Savollarni kiritishga o'tish →",
-                qScreenTitle: "Savollarni kiritish",
-                backSetupBtn: "← Sozlamalar",
-                tabManualBtn: "✍️ Qo'lda",
-                tabPasteBtn: "📋 AI / Matn",
-                tabFileBtn: "📁 Fayl",
-                labelQText: "Savol matni *",
-                qChipsLabel: "Savollar ro'yxati (bosib o'tish mumkin):",
-                finishPublishBtn: "🚀 Testni yakunlash va kod olish",
-                confirmDeleteTitle: "Testni o'chirasizmi?",
-                confirmDeleteMsg: "Ushbu test jamlanmasi o'chiriladi va kodi bekor qilinadi.",
-                confirmBtn: "Ha, o'chirish",
-                cancelBtn: "Bekor qilish",
-                okBtn: "Tushunarli"
-            },
-            ru: {
-                brandSub: "Платформа тестов и подготовки к экзаменам",
-                heroTitle: "Умный способ проверять знания и готовиться",
-                heroDesc: "Создавайте до 2 наборов тестов, получайте 6-значный код или проходите тест по готовому коду.",
-                createTestBtn: "➕ Создать тест",
-                addAnotherTestBtn: "➕ Создать ещё тест (до 2)",
-                enterCodeLabel: "Есть готовый код теста? (6 цифр)",
-                joinTestBtn: "Войти",
-                myTestBadge: "📌 Мои наборы тестов (Максимум 2)",
-                editTestBtn: "✏️ Изменить",
-                deleteTestBtn: "🗑 Удалить",
-                setupTitle: "Настройки теста",
-                backHomeBtn1: "← Главная",
-                labelTestName: "Название теста *",
-                labelTotalQ: "Всего вопросов *",
-                labelSolveQ: "Вопросов для решения *",
-                labelTimeMin: "Время (в минутах) *",
-                optEndMistakesTitle: "Показывать ошибки в конце теста",
-                optEndMistakesSub: "Появится список неверных ответов и правильные варианты",
-                optInstantAnswerTitle: "Показывать ответ сразу на каждом вопросе",
-                optInstantAnswerSub: "Сразу после выбора варианта подсветится правильность",
-                saveSettingsOnlyBtn: "💾 Сохранить настройки",
-                toQuestionsBtn: "Перейти к вопросам →",
-                qScreenTitle: "Ввод вопросов",
-                backSetupBtn: "← Настройки",
-                tabManualBtn: "✍️ Вручную",
-                tabPasteBtn: "📋 ИИ / Текст",
-                tabFileBtn: "📁 Файл",
-                labelQText: "Текст вопроса *",
-                qChipsLabel: "Список вопросов (нажмите для перехода):",
-                finishPublishBtn: "🚀 Завершить и получить код",
-                confirmDeleteTitle: "Удалить тест?",
-                confirmDeleteMsg: "Этот набор тестов будет удалён, а его код перестанет действовать.",
-                confirmBtn: "Да, удалить",
-                cancelBtn: "Отмена",
-                okBtn: "Понятно"
-            },
-            en: {
-                brandSub: "Smart Quiz & Exam Practice Studio",
-                heroTitle: "A smarter way to practice and test knowledge",
-                heroDesc: "Create up to 2 test sets, get a 6-digit code, or start a quiz immediately with an existing code.",
-                createTestBtn: "➕ Create Test",
-                addAnotherTestBtn: "➕ Create Another Test (Up to 2)",
-                enterCodeLabel: "Have a quiz code? (6 digits)",
-                joinTestBtn: "Start",
-                myTestBadge: "📌 My Test Sets (Maximum 2)",
-                editTestBtn: "✏️ Edit",
-                deleteTestBtn: "🗑 Delete",
-                setupTitle: "Test Settings",
-                backHomeBtn1: "← Home",
-                labelTestName: "Test title *",
-                labelTotalQ: "Total questions *",
-                labelSolveQ: "Questions per attempt *",
-                labelTimeMin: "Time limit (minutes) *",
-                optEndMistakesTitle: "Show mistakes at the end",
-                optEndMistakesSub: "Displays missed questions along with correct answers",
-                optInstantAnswerTitle: "Show answer immediately per question",
-                optInstantAnswerSub: "Highlights right or wrong right after picking an option",
-                saveSettingsOnlyBtn: "💾 Save Settings",
-                toQuestionsBtn: "Continue to Questions →",
-                qScreenTitle: "Enter Questions",
-                backSetupBtn: "← Settings",
-                tabManualBtn: "✍️ Manual",
-                tabPasteBtn: "📋 AI / Text",
-                tabFileBtn: "📁 File",
-                labelQText: "Question text *",
-                qChipsLabel: "Questions list (click to jump):",
-                finishPublishBtn: "🚀 Finish & Get Code",
-                confirmDeleteTitle: "Delete test?",
-                confirmDeleteMsg: "This test set will be deleted and its code will no longer work.",
-                confirmBtn: "Yes, delete",
-                cancelBtn: "Cancel",
-                okBtn: "OK"
-            }
+function renderNavGrid() {
+    const nav = document.getElementById("editorNav");
+    nav.innerHTML = "";
+    let readyCount = 0;
+
+    questions.forEach((item, idx) => {
+        const div = document.createElement("div");
+        div.className = "nav-item";
+        if (idx === currentIndex) div.classList.add("current");
+        const hasQ = (item.q || "").trim().length > 0;
+        const hasOpts = Array.isArray(item.opts) && item.opts.every(o => (o || "").trim().length > 0);
+        const hasCorr = item.correct !== null && item.correct !== undefined;
+
+        if (hasQ && hasOpts && hasCorr) {
+            div.classList.add("done");
+            readyCount++;
+        } else if (hasQ || (Array.isArray(item.opts) && item.opts.some(o => (o || "").trim().length > 0))) {
+            div.classList.add("partial");
+        }
+
+        div.textContent = idx + 1;
+        div.onclick = () => {
+            saveCurrentQuestion(false);
+            loadQuestionToForm(idx);
+            saveDraftEditor();
         };
+        nav.appendChild(div);
+    });
 
-        let editingCode = null;
-        let questions = [];
-        let currentQIndex = 0;
-        let currentOptionsCount = 4;
+    document.getElementById("editorProgressText").textContent = `${readyCount} / ${questions.length} tayyor`;
+}
 
-        let activeQuizMeta = null;
-        let activeQuizQuestions = [];
-        let userAnswers = [];
-        let currentPlayIndex = 0;
-        let timerInterval = null;
-        let remainingSeconds = 0;
+function loadQuestionToForm(idx) {
+    currentIndex = idx;
+    const item = questions[idx] || { q: "", opts: ["", "", "", ""], correct: null };
+    document.getElementById("editorHeader").textContent = `${idx + 1} / ${questions.length}`;
+    document.getElementById("qText").value = item.q || "";
+    for (let i = 0; i < 4; i++) {
+        document.getElementById("opt" + i).value = (item.opts && item.opts[i]) || "";
+    }
+    document.querySelectorAll("input[name='correctOpt']").forEach(r => {
+        r.checked = (item.correct !== null && item.correct !== undefined && parseInt(r.value) === item.correct);
+    });
+    renderNavGrid();
+}
 
-        function showToast(message, type = "info") {
-            const wrap = document.getElementById("toastWrap");
-            const el = document.createElement("div");
-            el.className = `toast ${type}`;
-            el.textContent = message;
-            wrap.appendChild(el);
-            requestAnimationFrame(() => el.classList.add("show"));
-            setTimeout(() => {
-                el.classList.remove("show");
-                setTimeout(() => el.remove(), 240);
-            }, 3000);
+function saveCurrentQuestion(goNext) {
+    const q = document.getElementById("qText").value.trim();
+    const opts = [0,1,2,3].map(i => document.getElementById("opt" + i).value.trim());
+    const checked = document.querySelector("input[name='correctOpt']:checked");
+    questions[currentIndex] = {
+        q, opts, correct: checked ? parseInt(checked.value) : null
+    };
+    renderNavGrid();
+    if (goNext && currentIndex < questions.length - 1) {
+        loadQuestionToForm(currentIndex + 1);
+    }
+    saveDraftEditor();
+}
+
+function parseAIBlocks(rawText) {
+    const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const blocks = [];
+    let curr = null;
+
+    for (const line of lines) {
+        const optMatch = line.match(/^([*+]?)\s*([A-Da-d])[\)\.\:\-]\s*(.+)$/);
+        const ansMatch = line.match(/^(?:to['‘]?g['‘]?ri\s*javob|javob|ответ|answer)\s*[:\-]\s*([A-Da-d])/i);
+
+        if (ansMatch && curr) {
+            const idx = ["A","B","C","D"].indexOf(ansMatch[1].toUpperCase());
+            if (idx !== -1) curr.correct = idx;
+            continue;
         }
 
-        function closeModal() {
-            document.getElementById("customModal").classList.remove("open");
-        }
-
-        function customAlert(title, message, codeText = null, icon = "ℹ️") {
-            return new Promise((resolve) => {
-                const t = translations[currentLang];
-                document.getElementById("modalIcon").textContent = icon;
-                document.getElementById("modalTitle").textContent = title;
-                document.getElementById("modalMessage").textContent = message;
-
-                const codeEl = document.getElementById("modalCodeDisplay");
-                if (codeText) {
-                    codeEl.textContent = codeText;
-                    codeEl.classList.remove("hidden");
-                } else {
-                    codeEl.classList.add("hidden");
-                }
-
-                const actions = document.getElementById("modalActions");
-                actions.innerHTML = "";
-                const okBtn = document.createElement("button");
-                okBtn.className = "btn btn-primary";
-                okBtn.textContent = t.okBtn;
-                okBtn.onclick = () => {
-                    closeModal();
-                    resolve(true);
-                };
-                actions.appendChild(okBtn);
-                document.getElementById("customModal").classList.add("open");
-            });
-        }
-
-        function customConfirm(title, message, icon = "⚠️") {
-            return new Promise((resolve) => {
-                const t = translations[currentLang];
-                document.getElementById("modalIcon").textContent = icon;
-                document.getElementById("modalTitle").textContent = title;
-                document.getElementById("modalMessage").textContent = message;
-                document.getElementById("modalCodeDisplay").classList.add("hidden");
-
-                const actions = document.getElementById("modalActions");
-                actions.innerHTML = "";
-
-                const cancelBtn = document.createElement("button");
-                cancelBtn.className = "btn btn-outline";
-                cancelBtn.textContent = t.cancelBtn;
-                cancelBtn.onclick = () => {
-                    closeModal();
-                    resolve(false);
-                };
-
-                const confirmBtn = document.createElement("button");
-                confirmBtn.className = "btn btn-danger";
-                confirmBtn.textContent = t.confirmBtn;
-                confirmBtn.onclick = () => {
-                    closeModal();
-                    resolve(true);
-                };
-
-                actions.appendChild(cancelBtn);
-                actions.appendChild(confirmBtn);
-                document.getElementById("customModal").classList.add("open");
-            });
-        }
-
-        function applyTheme(theme) {
-            currentTheme = theme;
-            document.documentElement.setAttribute("data-theme", theme);
-            localStorage.setItem("testora_theme", theme);
-            document.getElementById("themeToggleBtn").textContent = theme === "dark" ? "☀️" : "🌙";
-        }
-
-        function toggleTheme() {
-            applyTheme(currentTheme === "dark" ? "light" : "dark");
-        }
-
-        function setLanguage(lang) {
-            if (!translations[lang]) return;
-            currentLang = lang;
-            localStorage.setItem("testora_lang", lang);
-            document.querySelectorAll(".lang-btn").forEach((btn) => {
-                btn.classList.toggle("active", btn.dataset.lang === lang);
-            });
-
-            const t = translations[lang];
-            const map = {
-                brandSub: t.brandSub,
-                heroTitle: t.heroTitle,
-                heroDesc: t.heroDesc,
-                enterCodeLabel: t.enterCodeLabel,
-                joinTestBtn: t.joinTestBtn,
-                setupTitle: t.setupTitle,
-                backHomeBtn1: t.backHomeBtn1,
-                labelTestName: t.labelTestName,
-                labelTotalQ: t.labelTotalQ,
-                labelSolveQ: t.labelSolveQ,
-                labelTimeMin: t.labelTimeMin,
-                optEndMistakesTitle: t.optEndMistakesTitle,
-                optEndMistakesSub: t.optEndMistakesSub,
-                optInstantAnswerTitle: t.optInstantAnswerTitle,
-                optInstantAnswerSub: t.optInstantAnswerSub,
-                saveSettingsOnlyBtn: t.saveSettingsOnlyBtn,
-                toQuestionsBtn: t.toQuestionsBtn,
-                qScreenTitle: t.qScreenTitle,
-                backSetupBtn: t.backSetupBtn,
-                tabManualBtn: t.tabManualBtn,
-                tabPasteBtn: t.tabPasteBtn,
-                tabFileBtn: t.tabFileBtn,
-                labelQText: t.labelQText,
-                qChipsLabel: t.qChipsLabel,
-                finishPublishBtn: t.finishPublishBtn
+        if (optMatch && curr && curr.opts.length < 4) {
+            const prefixStar = Boolean(optMatch[1]);
+            let optText = optMatch[3].trim();
+            const suffixStar = /(\*|\(\+\)|\(to['‘]?g['‘]?ri\)|\(correct\))$/i.test(optText);
+            if (suffixStar) {
+                optText = optText.replace(/(\*|\(\+\)|\(to['‘]?g['‘]?ri\)|\(correct\))$/i, "").trim();
+            }
+            if (prefixStar || suffixStar) {
+                curr.correct = curr.opts.length;
+            }
+            curr.opts.push(optText);
+        } else {
+            if (curr && curr.q && curr.opts.length >= 2) {
+                while (curr.opts.length < 4) curr.opts.push("");
+                blocks.push(curr);
+            }
+            curr = {
+                q: line.replace(/^\d+[\)\.\-]\s*/, "").trim(),
+                opts: [],
+                correct: null
             };
-
-            Object.entries(map).forEach(([id, text]) => {
-                const el = document.getElementById(id);
-                if (el) el.textContent = text;
-            });
-
-            renderMyTestCard();
         }
+    }
+    if (curr && curr.q && curr.opts.length >= 2) {
+        while (curr.opts.length < 4) curr.opts.push("");
+        blocks.push(curr);
+    }
+    return blocks;
+}
 
-        function showScreen(screenId) {
-            if (screenId !== "screen-quiz" && timerInterval) {
-                clearInterval(timerInterval);
-                timerInterval = null;
-            }
-            ["screen-home", "screen-setup", "screen-questions", "screen-quiz", "screen-result"].forEach((id) => {
-                document.getElementById(id).classList.toggle("hidden", id !== screenId);
-            });
-            window.scrollTo({ top: 0, behavior: "smooth" });
+function handleSmartPaste(e) {
+    const pasted = (e.clipboardData || window.clipboardData).getData("text");
+    const blocks = parseAIBlocks(pasted);
+
+    if (blocks.length >= 1) {
+        e.preventDefault();
+        if (currentIndex + blocks.length > MAX_QUESTIONS) {
+            showToast(`Maksimal savollar soni ${MAX_QUESTIONS} ta! Bu matnni qo‘shsangiz limitdan oshib ketadi.`, "error");
+            return;
         }
-
-        function goHome() {
-            showScreen("screen-home");
-            renderMyTestCard();
-        }
-
-        function getSavedMyTests() {
-            try {
-                const raw = localStorage.getItem("testoraquiz_my_tests");
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed)) return parsed.slice(0, MAX_USER_TESTS);
+        if (blocks.length === 1) {
+            questions[currentIndex] = blocks[0];
+            loadQuestionToForm(currentIndex);
+            saveDraftEditor();
+            showToast("Savol va variantlar avtomatik ajratildi!", "success");
+        } else {
+            let targetIdx = currentIndex;
+            blocks.forEach(b => {
+                if (targetIdx < questions.length) {
+                    questions[targetIdx] = b;
+                } else {
+                    questions.push(b);
                 }
-                const oldSingle = localStorage.getItem("testoraquiz_my_test");
-                if (oldSingle) {
-                    const one = JSON.parse(oldSingle);
-                    const arr = one ? [one] : [];
-                    localStorage.setItem("testoraquiz_my_tests", JSON.stringify(arr));
-                    localStorage.removeItem("testoraquiz_my_test");
-                    return arr;
-                }
-            } catch (e) {}
-            return [];
-        }
-
-        function setSavedMyTests(list) {
-            localStorage.setItem("testoraquiz_my_tests", JSON.stringify((list || []).slice(0, MAX_USER_TESTS)));
-        }
-
-        function syncMyTestFromServer() {
-            return fetch(`/api/my-test/${encodeURIComponent(tgUserId)}`)
-                .then((r) => r.json())
-                .then((d) => {
-                    if (d.success && d.test) {
-                        const currentList = getSavedMyTests();
-                        const exists = currentList.some((item) => String(item.code) === String(d.test.code));
-                        if (!exists) {
-                            const updated = [d.test, ...currentList].slice(0, MAX_USER_TESTS);
-                            setSavedMyTests(updated);
-                        }
-                    }
-                    renderMyTestCard();
-                })
-                .catch(() => {});
-        }
-
-        function renderMyTestCard() {
-            const tests = getSavedMyTests();
-            const container = document.getElementById("myTestContainer");
-            const createBtn = document.getElementById("createTestMainBtn");
-            const t = translations[currentLang];
-
-            if (!tests.length) {
-                container.classList.add("hidden");
-                createBtn.classList.remove("hidden");
-                createBtn.textContent = t.createTestBtn;
-                return;
-            }
-
-            container.classList.remove("hidden");
-
-            if (tests.length < MAX_USER_TESTS) {
-                createBtn.classList.remove("hidden");
-                createBtn.textContent = t.addAnotherTestBtn;
-            } else {
-                createBtn.classList.add("hidden");
-            }
-
-            const cardsHtml = tests
-                .map(
-                    (test) => `
-                <div class="my-test-box" style="margin-top: 10px;">
-                    <div style="font-size:17px; font-weight:800; margin-bottom:8px;">${test.title}</div>
-                    <div class="my-test-meta">
-                        <span>🔑 Kod: <strong>${test.code}</strong></span>
-                        <span>•</span>
-                        <span>📝 ${test.solveCount} / ${test.questions.length}</span>
-                        <span>•</span>
-                        <span>⏱ ${test.timeMinutes} min</span>
-                    </div>
-                    <div style="display:flex; gap:8px;">
-                        <button class="btn btn-outline btn-sm" onclick="editMyTest('${test.code}')">${t.editTestBtn}</button>
-                        <button class="btn btn-danger btn-sm" onclick="deleteMyTest('${test.code}')">${t.deleteTestBtn}</button>
-                    </div>
-                </div>
-            `
-                )
-                .join("");
-
-            container.innerHTML = `
-                <div style="margin-top: 16px;">
-                    <div style="font-size:12.5px; color:var(--primary); font-weight:700; margin-bottom:4px;">${t.myTestBadge}</div>
-                    ${cardsHtml}
-                </div>
-            `;
-        }
-
-        async function deleteMyTest(code) {
-            const t = translations[currentLang];
-            const ok = await customConfirm(t.confirmDeleteTitle, t.confirmDeleteMsg);
-            if (!ok) return;
-
-            await fetch(`/api/test/${code}`, { method: "DELETE" }).catch(() => {});
-            const filtered = getSavedMyTests().filter((item) => String(item.code) !== String(code));
-            setSavedMyTests(filtered);
-            renderMyTestCard();
-            showToast("Test jamlanmasi o'chirildi", "success");
-        }
-
-        function openNewTestSetup() {
-            const tests = getSavedMyTests();
-            if (tests.length >= MAX_USER_TESTS) {
-                showToast(`Maksimum ${MAX_USER_TESTS} ta test jamlanmasi yaratish mumkin!`, "error");
-                return;
-            }
-            editingCode = null;
-            questions = [];
-            document.getElementById("testTitle").value = "";
-            document.getElementById("totalCount").value = "";
-            document.getElementById("solveCount").value = "";
-            document.getElementById("timeMinutes").value = "";
-            document.getElementById("optEndMistakes").checked = true;
-            document.getElementById("optInstantAnswer").checked = false;
-            document.getElementById("saveSettingsOnlyBtn").classList.add("hidden");
-            document.querySelectorAll(".input-error").forEach((el) => el.classList.remove("input-error"));
-            showScreen("screen-setup");
-        }
-
-        function editMyTest(code) {
-            const tests = getSavedMyTests();
-            const test = tests.find((item) => String(item.code) === String(code));
-            if (!test) return;
-
-            editingCode = test.code;
-            questions = JSON.parse(JSON.stringify(test.questions)).slice(0, MAX_QUESTIONS);
-
-            document.getElementById("testTitle").value = test.title;
+                targetIdx++;
+            });
             document.getElementById("totalCount").value = questions.length;
-            document.getElementById("solveCount").value = test.solveCount;
-            document.getElementById("timeMinutes").value = test.timeMinutes;
-            document.getElementById("optEndMistakes").checked = test.showEndMistakes;
-            document.getElementById("optInstantAnswer").checked = test.showInstantAnswer;
-            document.getElementById("saveSettingsOnlyBtn").classList.remove("hidden");
+            loadQuestionToForm(currentIndex);
+            saveDraftEditor();
+            showToast(`AI’dan ${blocks.length} ta savol avtomatik joylashtirildi!`, "success");
+        }
+    }
+}
 
-            showScreen("screen-setup");
+async function finishAndPublishTest() {
+    if (isSavingTest) return;
+    saveCurrentQuestion(false);
+
+    if (questions.length > MAX_QUESTIONS) {
+        showToast(translations[currentLang].maxLimitWarning, "error");
+        return;
+    }
+
+    const incomplete = questions.findIndex(item => !item.q.trim() || item.opts.some(o => !o.trim()) || item.correct === null);
+    if (incomplete !== -1) {
+        showToast(`${incomplete + 1}-savol to‘liq emas yoki to‘g‘ri javob belgilanmagan!`, "error");
+        loadQuestionToForm(incomplete);
+        return;
+    }
+
+    const cleanQuestions = questions.map(item => ({
+        q: item.q.trim(),
+        opts: item.opts.map(o => o.trim()),
+        correct: item.correct
+    }));
+
+    const titleVal = document.getElementById("testTitle").value.trim() || `${BRAND_NAME} Testi`;
+    const rawSolve = parseInt(document.getElementById("solveCount").value) || cleanQuestions.length;
+    const solveCount = Math.max(1, Math.min(rawSolve, cleanQuestions.length));
+    const timeMinutes = Math.max(1, parseInt(document.getElementById("timeMinutes").value) || 30);
+
+    const payload = {
+        ownerId: tgUserId,
+        code: editingCode,
+        title: titleVal,
+        solveCount,
+        timeMinutes,
+        showEndMistakes: document.getElementById("optEndMistakes").checked,
+        showInstantAnswer: document.getElementById("optInstantAnswer").checked,
+        questions: cleanQuestions
+    };
+
+    const btnEl = document.getElementById("finishTestBtnEl");
+    isSavingTest = true;
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = "⏳ Saqlanmoqda..."; }
+
+    try {
+        const res = await fetch("/api/save-test", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success) {
+            payload.code = data.code;
+            upsertSavedMyTest(payload);
+            localStorage.removeItem("testoraquiz_draft_editor");
+            document.getElementById("generatedCode").textContent = data.code;
+            document.getElementById("botSentNotice").textContent = data.sentToBot
+                ? "📩 Test kodi Telegram bot orqali ham xabar qilib yuborildi."
+                : "";
+            showScreen("screen-code");
+            showToast("Test muvaffaqiyatli saqlandi!", "success");
+        } else {
+            showToast(data.message || `Server xatosi (${res.status})`, "error");
+        }
+    } catch (err) {
+        showToast("Saqlashda xatolik yuz berdi! Aloqani tekshiring.", "error");
+    } finally {
+        isSavingTest = false;
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = translations[currentLang].finishTestBtn; }
+    }
+}
+
+function shuffleArray(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+}
+
+async function fetchAndStartTest() {
+    const code = document.getElementById("inputTestCode").value.replace(/\D/g, "").trim();
+    if (!code) return showToast("Iltimos, test kodini kiriting!", "error");
+    if (code.length < 6) return showToast("6 xonali test kodini to‘liq kiriting!", "error");
+
+    try {
+        const res = await fetch(`/api/test/${code}`);
+        const data = await res.json();
+        if (!res.ok || !data.success) return showToast("Bunday kodli test topilmadi!", "error");
+
+        activeTestRaw = data.test;
+        prepareAndLaunchPlay();
+    } catch (err) {
+        showToast("Serverga ulanib bo‘lmadi!", "error");
+    }
+}
+
+function prepareAndLaunchPlay() {
+    const picked = shuffleArray(activeTestRaw.questions).slice(0, activeTestRaw.solveCount);
+    playQuestions = picked.map(item => {
+        const mappedOpts = item.opts.map((text, idx) => ({ text, isCorrect: idx === item.correct }));
+        return {
+            q: item.q,
+            opts: shuffleArray(mappedOpts),
+            userChoice: null,
+            isRight: null
+        };
+    });
+
+    playIndex = 0;
+    selectedOptionIdx = null;
+    document.getElementById("playTitle").textContent = activeTestRaw.title;
+    document.getElementById("correctCounter").textContent = "0";
+    document.getElementById("totalPlayCounter").textContent = playQuestions.length;
+
+    secondsLeft = activeTestRaw.timeMinutes * 60;
+    saveActivePlayState();
+    startTimer();
+    showScreen("screen-play");
+    renderPlayQuestion();
+}
+
+function startTimer() {
+    if (timerInterval) clearInterval(timerInterval);
+    updateTimerText();
+    timerInterval = setInterval(() => {
+        secondsLeft--;
+        updateTimerText();
+        if (secondsLeft <= 0) {
+            clearInterval(timerInterval);
+            finishPlayTest();
+        }
+    }, 1000);
+}
+
+function updateTimerText() {
+    const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+    const s = String(secondsLeft % 60).padStart(2, "0");
+    document.getElementById("timerDisplay").textContent = `${m}:${s}`;
+}
+
+function renderPlayNav() {
+    const nav = document.getElementById("playNav");
+    nav.innerHTML = "";
+
+    playQuestions.forEach((item, idx) => {
+        const div = document.createElement("div");
+        div.className = "nav-item";
+        if (idx === playIndex) div.classList.add("current");
+
+        if (item.userChoice !== null) {
+            div.classList.add(item.isRight ? "correct" : "wrong");
         }
 
-        function validateSetupForm() {
-            const titleEl = document.getElementById("testTitle");
-            const totalEl = document.getElementById("totalCount");
-            const solveEl = document.getElementById("solveCount");
-            const timeEl = document.getElementById("timeMinutes");
+        div.textContent = idx + 1;
+        div.onclick = () => {
+            playIndex = idx;
+            saveActivePlayState();
+            renderPlayQuestion();
+        };
+        nav.appendChild(div);
+    });
+}
 
-            [titleEl, totalEl, solveEl, timeEl].forEach((el) => el.classList.remove("input-error"));
+function renderPlayQuestion() {
+    renderPlayNav();
+    const item = playQuestions[playIndex];
+    document.getElementById("playQuestionText").textContent = `${playIndex + 1}. ${item.q}`;
+    const list = document.getElementById("playOptionsList");
+    list.innerHTML = "";
+    selectedOptionIdx = null;
 
-            const title = titleEl.value.trim();
-            const total = parseInt(totalEl.value, 10);
-            const solve = parseInt(solveEl.value, 10);
-            const mins = parseInt(timeEl.value, 10);
+    const alreadyAnswered = item.userChoice !== null;
+    const allAnswered = playQuestions.every(q => q.userChoice !== null);
 
-            if (!title) {
-                titleEl.classList.add("input-error");
-                titleEl.focus();
-                showToast("Test nomini kiriting!", "error");
-                return null;
-            }
-            if (!total || total < 1 || total > MAX_QUESTIONS) {
-                totalEl.classList.add("input-error");
-                totalEl.focus();
-                showToast(`Jami savollar soni 1 dan ${MAX_QUESTIONS} gacha bo'lishi kerak!`, "error");
-                return null;
-            }
-            if (!solve || solve < 1 || solve > total) {
-                solveEl.classList.add("input-error");
-                solveEl.focus();
-                showToast("Ishlanadigan savollar soni 1 dan jami savollar sonigacha bo'lishi kerak!", "error");
-                return null;
-            }
-            if (!mins || mins < 1 || mins > 300) {
-                timeEl.classList.add("input-error");
-                timeEl.focus();
-                showToast("Vaqt kamida 1 daqiqa bo'lishi kerak!", "error");
-                return null;
-            }
+    document.getElementById("confirmAnswerBtn").classList.toggle("hidden", alreadyAnswered);
+    document.getElementById("nextAfterInstantBtn").classList.add("hidden");
+    document.getElementById("finishExamBtn").classList.toggle("hidden", !allAnswered);
 
-            return {
-                title,
-                totalCount: total,
-                solveCount: solve,
-                timeMinutes: mins,
-                showEndMistakes: document.getElementById("optEndMistakes").checked,
-                showInstantAnswer: document.getElementById("optInstantAnswer").checked
+    item.opts.forEach((opt, idx) => {
+        const div = document.createElement("div");
+        div.className = "quiz-opt";
+        div.textContent = `${["A","B","C","D"][idx]}) ${opt.text}`;
+
+        if (alreadyAnswered) {
+            if (idx === item.userChoice) {
+                div.classList.add(item.isRight ? "opt-correct" : "opt-wrong");
+            }
+            if (activeTestRaw.showInstantAnswer && opt.isCorrect) {
+                div.classList.add("opt-correct");
+            }
+        } else {
+            div.onclick = () => {
+                document.querySelectorAll(".quiz-opt").forEach(el => el.classList.remove("selected"));
+                div.classList.add("selected");
+                selectedOptionIdx = idx;
             };
         }
-
-        async function saveEditedSettingsDirectly() {
-            const cfg = validateSetupForm();
-            if (!cfg || !editingCode) return;
-
-            const tests = getSavedMyTests();
-            const existing = tests.find((item) => String(item.code) === String(editingCode));
-            const baseQuestions = (existing && existing.questions) || questions;
-
-            const payload = {
-                ownerId: tgUserId,
-                code: editingCode,
-                title: cfg.title,
-                solveCount: Math.min(cfg.solveCount, baseQuestions.length || cfg.solveCount),
-                timeMinutes: cfg.timeMinutes,
-                showEndMistakes: cfg.showEndMistakes,
-                showInstantAnswer: cfg.showInstantAnswer,
-                questions: baseQuestions
-            };
-
-            try {
-                const resp = await fetch("/api/save-test", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(payload)
-                });
-                const data = await resp.json();
-                if (!data.success) {
-                    showToast(data.message || "Saqlashda xato!", "error");
-                    return;
-                }
-                payload.code = data.code;
-                const currentList = getSavedMyTests();
-                const idx = currentList.findIndex((item) => String(item.code) === String(data.code));
-                if (idx >= 0) {
-                    currentList[idx] = payload;
-                } else {
-                    currentList.unshift(payload);
-                }
-                setSavedMyTests(currentList.slice(0, MAX_USER_TESTS));
-                renderMyTestCard();
-                showToast("Sozlamalar yangilandi!", "success");
-                goHome();
-            } catch (err) {
-                showToast("Server bilan bog'lanishda xato!", "error");
-            }
-        }
-
-        function proceedToQuestions() {
-            const cfg = validateSetupForm();
-            if (!cfg) return;
-
-            if (questions.length > cfg.totalCount) {
-                questions = questions.slice(0, cfg.totalCount);
-            }
-            while (questions.length < cfg.totalCount) {
-                questions.push({ q: "", opts: ["", "", "", ""], correct: 0 });
-            }
-
-            currentQIndex = Math.min(currentQIndex, questions.length - 1);
-            loadQuestionIntoEditor(currentQIndex);
-            renderQuestionChips();
-            updateQuestionsSummary();
-            showScreen("screen-questions");
-        }
-
-        function switchInputTab(tab) {
-            ["manual", "paste", "file"].forEach((t) => {
-                document.getElementById(`panel-${t}`).classList.toggle("hidden", t !== tab);
-                document.getElementById(`tab${t.charAt(0).toUpperCase() + t.slice(1)}Btn`).classList.toggle("active", t === tab);
-            });
-        }
-
-        function renderOptionFields(count = 4, values = [], correctIdx = 0) {
-            currentOptionsCount = Math.max(2, Math.min(6, count));
-            const container = document.getElementById("optionsContainer");
-            const letters = ["A", "B", "C", "D", "E", "F"];
-            container.innerHTML = "";
-
-            for (let i = 0; i < currentOptionsCount; i++) {
-                const row = document.createElement("div");
-                row.className = "option-item";
-
-                const radio = document.createElement("input");
-                radio.type = "radio";
-                radio.name = "correctOptRadio";
-                radio.className = "option-radio";
-                radio.checked = i === correctIdx;
-                radio.title = "To'g'ri javob";
-
-                const input = document.createElement("input");
-                input.type = "text";
-                input.className = "input option-text-input";
-                input.placeholder = `${letters[i]} variant...`;
-                input.value = values[i] || "";
-
-                row.appendChild(radio);
-                row.appendChild(input);
-                container.appendChild(row);
-            }
-        }
-
-        function addOptionField() {
-            if (currentOptionsCount >= 6) {
-                showToast("Maksimum 6 ta variant kiritish mumkin!", "error");
-                return;
-            }
-            const currentVals = Array.from(document.querySelectorAll(".option-text-input")).map((i) => i.value);
-            const radios = Array.from(document.querySelectorAll('input[name="correctOptRadio"]'));
-            const checkedIdx = Math.max(0, radios.findIndex((r) => r.checked));
-            renderOptionFields(currentOptionsCount + 1, currentVals, checkedIdx);
-        }
-
-        function removeOptionField() {
-            if (currentOptionsCount <= 2) {
-                showToast("Kamida 2 ta variant bo'lishi kerak!", "error");
-                return;
-            }
-            const currentVals = Array.from(document.querySelectorAll(".option-text-input")).map((i) => i.value);
-            const radios = Array.from(document.querySelectorAll('input[name="correctOptRadio"]'));
-            let checkedIdx = Math.max(0, radios.findIndex((r) => r.checked));
-            if (checkedIdx >= currentOptionsCount - 1) checkedIdx = 0;
-            renderOptionFields(currentOptionsCount - 1, currentVals.slice(0, currentOptionsCount - 1), checkedIdx);
-        }
-
-        function loadQuestionIntoEditor(index) {
-            if (!questions[index]) return;
-            currentQIndex = index;
-            const item = questions[index];
-            document.getElementById("manualQIndicator").textContent = `Savol #${index + 1} / ${questions.length}`;
-            document.getElementById("qTextInput").value = item.q || "";
-            const opts = Array.isArray(item.opts) && item.opts.length >= 2 ? item.opts : ["", "", "", ""];
-            renderOptionFields(opts.length, opts, item.correct || 0);
-            renderQuestionChips();
-        }
-
-        function saveCurrentManualQuestion(moveNext = false) {
-            if (!questions[currentQIndex]) return false;
-            const qText = document.getElementById("qTextInput").value.trim();
-            const optInputs = Array.from(document.querySelectorAll(".option-text-input"));
-            const radios = Array.from(document.querySelectorAll('input[name="correctOptRadio"]'));
-
-            const opts = optInputs.map((el) => el.value.trim()).filter(Boolean);
-            let correct = radios.findIndex((r) => r.checked);
-            if (correct < 0 || correct >= opts.length) correct = 0;
-
-            questions[currentQIndex] = {
-                q: qText,
-                opts: optInputs.map((el) => el.value.trim()),
-                correct
-            };
-
-            renderQuestionChips();
-            updateQuestionsSummary();
-
-            if (moveNext && currentQIndex < questions.length - 1) {
-                loadQuestionIntoEditor(currentQIndex + 1);
-            } else if (moveNext) {
-                showToast("Oxirgi savol saqlandi!", "success");
-            } else {
-                showToast(`Savol #${currentQIndex + 1} saqlandi`, "success");
-            }
-            return true;
-        }
-
-        function prevQuestion() {
-            saveCurrentManualQuestion(false);
-            if (currentQIndex > 0) loadQuestionIntoEditor(currentQIndex - 1);
-        }
-
-        function nextQuestion() {
-            saveCurrentManualQuestion(false);
-            if (currentQIndex < questions.length - 1) loadQuestionIntoEditor(currentQIndex + 1);
-        }
-
-        function isQuestionComplete(item) {
-            if (!item || !item.q || !item.q.trim()) return false;
-            const validOpts = (item.opts || []).map((o) => String(o || "").trim()).filter(Boolean);
-            return validOpts.length >= 2;
-        }
-
-        function updateQuestionsSummary() {
-            const doneCount = questions.filter(isQuestionComplete).length;
-            document.getElementById("qProgressSummary").textContent = `${doneCount} / ${questions.length} savol tayyor`;
-        }
-
-        function renderQuestionChips() {
-            const container = document.getElementById("qChipsContainer");
-            container.innerHTML = "";
-            questions.forEach((item, idx) => {
-                const chip = document.createElement("button");
-                chip.type = "button";
-                chip.className = "q-chip";
-                if (idx === currentQIndex) chip.classList.add("active");
-                else if (!isQuestionComplete(item)) chip.classList.add("incomplete");
-                chip.textContent = `#${idx + 1}`;
-                chip.onclick = () => {
-                    saveCurrentManualQuestion(false);
-                    loadQuestionIntoEditor(idx);
-                };
-                container.appendChild(chip);
-            });
-        }
-
-        function applyImportedQuestions(parsedList) {
-            if (!Array.isArray(parsedList) || !parsedList.length) {
-                showToast("Savollar topilmadi!", "error");
-                return;
-            }
-            if (parsedList.length > MAX_QUESTIONS) {
-                showToast(`Maksimal ${MAX_QUESTIONS} ta savol yuklash mumkin!`, "error");
-                return;
-            }
-
-            questions = parsedList.slice(0, MAX_QUESTIONS).map((item) => ({
-                q: String(item.q || "").trim(),
-                opts: (item.opts || []).map((o) => String(o || "").trim()).filter(Boolean),
-                correct: typeof item.correct === "number" ? item.correct : 0
-            }));
-
-            document.getElementById("totalCount").value = questions.length;
-            const solveInput = document.getElementById("solveCount");
-            const curSolve = parseInt(solveInput.value, 10) || questions.length;
-            solveInput.value = Math.min(curSolve, questions.length);
-
-            currentQIndex = 0;
-            loadQuestionIntoEditor(0);
-            updateQuestionsSummary();
-            switchInputTab("manual");
-            showToast(`${questions.length} ta savol yuklandi!`, "success");
-        }
-
-        function parseSmartPasteText() {
-            const raw = document.getElementById("smartPasteInput").value.trim();
-            if (!raw) {
-                showToast("Avval matn kiriting!", "error");
-                return;
-            }
-
-            const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-            const parsed = [];
-            let current = null;
-
-            for (const line of lines) {
-                const qMatch = line.match(/^(?:\d+[\).\]]|savol\s*\d*[:.)]?|q\s*\d*[:.)]?)\s*(.+)/i);
-                const optMatch = line.match(/^([*+]?)\s*(?:[a-fA-F]|[1-6])[\).\]]\s*(.+)/);
-                const ansMatch = line.match(/^(?:javob|answer|correct|to['‘]?g['‘]?ri\s*javob)\s*[:=-]\s*(.+)/i);
-
-                if (qMatch && !optMatch) {
-                    if (current && current.opts.length >= 2) parsed.push(current);
-                    current = { q: qMatch[1].trim(), opts: [], correct: 0 };
-                } else if (optMatch && current) {
-                    const hasPrefixMark = Boolean(optMatch[1]);
-                    let optText = optMatch[2].trim();
-                    const hasSuffixMark = /(\*|\(\+\))$/.test(optText);
-                    if (hasPrefixMark || hasSuffixMark) {
-                        optText = optText.replace(/^\*|\+$|\*$|\(\+\)$/g, "").trim();
-                        current.correct = current.opts.length;
-                    }
-                    current.opts.push(optText);
-                } else if (ansMatch && current) {
-                    const rawAns = ansMatch[1].trim().toUpperCase();
-                    const map = { A: 0, B: 1, C: 2, D: 3, E: 4, F: 5, "1": 0, "2": 1, "3": 2, "4": 3 };
-                    if (rawAns in map && map[rawAns] < current.opts.length) {
-                        current.correct = map[rawAns];
-                    }
-                } else if (!current && line.length > 2) {
-                    current = { q: line, opts: [], correct: 0 };
-                }
-            }
-
-            if (current && current.opts.length >= 2) parsed.push(current);
-            applyImportedQuestions(parsed);
-        }
-
-        async function handleFileSelected(event) {
-            const file = event.target.files && event.target.files[0];
-            if (!file) return;
-
-            if (file.size > 10 * 1024 * 1024) {
-                showToast("Fayl hajmi 10 MB dan oshmasligi kerak!", "error");
-                return;
-            }
-
-            document.getElementById("selectedFileName").textContent = file.name;
-
-            try {
-                const formData = new FormData();
-                formData.append("file", file);
-                const resp = await fetch("/api/import-file", {
-                    method: "POST",
-                    body: formData
-                });
-                const data = await resp.json();
-                if (data.success && Array.isArray(data.questions)) {
-                    applyImportedQuestions(data.questions);
-                    return;
-                }
-                showToast(data.message || "Fayldan savollarni o'qib bo'lmadi!", "error");
-            } catch (err) {
-                showToast("Faylni yuklashda xatolik yuz berdi!", "error");
-            }
-        }
-
-        async function finishAndPublishTest() {
-            if (!document.getElementById("panel-manual").classList.contains("hidden")) {
-                saveCurrentManualQuestion(false);
-            }
-
-            const cfg = validateSetupForm();
-            if (!cfg) {
-                showScreen("screen-setup");
-                return;
-            }
-
-            const cleanedQuestions = questions
-                .map((item) => {
-                    const opts = (item.opts || []).map((o) => String(o || "").trim()).filter(Boolean);
-                    let correct = typeof item.correct === "number" ? item.correct : 0;
-                    if (correct < 0 || correct >= opts.length) correct = 0;
-                    return {
-                        q: String(item.q || "").trim(),
-                        opts,
-                        correct
-                    };
-                })
-                .filter((item) => item.q && item.opts.length >= 2);
-
-            if (!cleanedQuestions.length) {
-                showToast("Kamida bitta to'liq savol va kamida 2 ta variant kiriting!", "error");
-                return;
-            }
-
-            if (cleanedQuestions.length > MAX_QUESTIONS) {
-                showToast(`Maksimal ${MAX_QUESTIONS} ta savol mumkin!`, "error");
-                return;
-            }
-
-            const payload = {
-                ownerId: tgUserId,
-                code: editingCode || undefined,
-                title: cfg.title,
-                solveCount: Math.min(cfg.solveCount, cleanedQuestions.length),
-                timeMinutes: cfg.timeMinutes,
-                showEndMistakes: cfg.showEndMistakes,
-                showInstantAnswer: cfg.showInstantAnswer,
-                questions: cleanedQuestions
-            };
-
-            const btn = document.getElementById("finishPublishBtn");
-            btn.disabled = true;
-
-            try {
-                const resp = await fetch("/api/save-test", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(payload)
-                });
-                const data = await resp.json();
-                if (!data.success) {
-                    showToast(data.message || "Saqlashda xatolik!", "error");
-                    return;
-                }
-
-                payload.code = data.code;
-                const currentList = getSavedMyTests();
-                const idx = currentList.findIndex((item) => String(item.code) === String(data.code));
-                if (idx >= 0) {
-                    currentList[idx] = payload;
-                } else {
-                    currentList.unshift(payload);
-                }
-                setSavedMyTests(currentList.slice(0, MAX_USER_TESTS));
-                renderMyTestCard();
-
-                await customAlert(
-                    "Test muvaffaqiyatli saqlandi!",
-                    data.sentToBot
-                        ? "6 xonali test kodi Telegram botingizga ham yuborildi. Uni do'stlaringizga ulashing:"
-                        : "Ushbu 6 xonali test kodini do'stlaringizga ulashing:",
-                    data.code,
-                    "🎉"
-                );
-                goHome();
-            } catch (err) {
-                showToast("Server bilan aloqa uzildi!", "error");
-            } finally {
-                btn.disabled = false;
-            }
-        }
-
-        function shuffleArray(arr) {
-            const copy = arr.slice();
-            for (let i = copy.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [copy[i], copy[j]] = [copy[j], copy[i]];
-            }
-            return copy;
-        }
-
-        async function joinTestByCode() {
-            const input = document.getElementById("joinCodeInput");
-            const code = input.value.trim().toUpperCase();
-            input.classList.remove("input-error");
-
-            if (!code) {
-                input.classList.add("input-error");
-                input.focus();
-                showToast("6 xonali test kodini kiriting!", "error");
-                return;
-            }
-
-            try {
-                const resp = await fetch(`/api/test/${encodeURIComponent(code)}`);
-                const data = await resp.json();
-                if (!data.success || !data.test) {
-                    input.classList.add("input-error");
-                    showToast(data.message || "Bunday kodli test topilmadi!", "error");
-                    return;
-                }
-                startQuizSession(data.test);
-            } catch (err) {
-                showToast("Testni yuklashda xatolik yuz berdi!", "error");
-            }
-        }
-
-        function startQuizSession(testObj) {
-            activeQuizMeta = testObj;
-            const pool = Array.isArray(testObj.questions) ? testObj.questions : [];
-            const takeCount = Math.min(testObj.solveCount || pool.length, pool.length);
-
-            const selected = shuffleArray(pool).slice(0, takeCount).map((item) => {
-                const indexedOpts = item.opts.map((text, idx) => ({
-                    text,
-                    isCorrect: idx === item.correct
-                }));
-                const shuffledOpts = shuffleArray(indexedOpts);
-                return {
-                    q: item.q,
-                    opts: shuffledOpts.map((o) => o.text),
-                    correct: shuffledOpts.findIndex((o) => o.isCorrect)
-                };
-            });
-
-            activeQuizQuestions = selected;
-            userAnswers = new Array(selected.length).fill(null);
-            currentPlayIndex = 0;
-
-            remainingSeconds = Math.max(10, (testObj.timeMinutes || 15) * 60);
-            updateTimerDisplay();
-
-            if (timerInterval) clearInterval(timerInterval);
-            timerInterval = setInterval(() => {
-                remainingSeconds--;
-                updateTimerDisplay();
-                if (remainingSeconds <= 0) {
-                    clearInterval(timerInterval);
-                    timerInterval = null;
-                    finishQuizSession();
-                }
-            }, 1000);
-
-            showScreen("screen-quiz");
-            renderQuizQuestion();
-        }
-
-        function updateTimerDisplay() {
-            const badge = document.getElementById("quizTimerBadge");
-            const mins = Math.floor(remainingSeconds / 60);
-            const secs = remainingSeconds % 60;
-            badge.textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-            badge.classList.toggle("danger", remainingSeconds <= 60);
-        }
-
-        function renderQuizQuestion() {
-            const qItem = activeQuizQuestions[currentPlayIndex];
-            if (!qItem) return;
-
-            document.getElementById("quizTitleLabel").textContent = activeQuizMeta.title || "Test";
-            document.getElementById("quizStepLabel").textContent = `Savol ${currentPlayIndex + 1} / ${activeQuizQuestions.length}`;
-            document.getElementById("quizProgressFill").style.width = `${((currentPlayIndex + 1) / activeQuizQuestions.length) * 100}%`;
-            document.getElementById("quizQuestionText").textContent = qItem.q;
-
-            const container = document.getElementById("quizChoicesContainer");
-            container.innerHTML = "";
-
-            const chosen = userAnswers[currentPlayIndex];
-            const instant = Boolean(activeQuizMeta.showInstantAnswer);
-            const letters = ["A", "B", "C", "D", "E", "F"];
-
-            qItem.opts.forEach((optText, idx) => {
-                const btn = document.createElement("button");
-                btn.type = "button";
-                btn.className = "choice-btn";
-
-                if (instant && chosen !== null) {
-                    btn.disabled = true;
-                    if (idx === qItem.correct) btn.classList.add("correct");
-                    else if (idx === chosen) btn.classList.add("wrong");
-                } else if (chosen === idx) {
-                    btn.classList.add("selected");
-                }
-
-                btn.innerHTML = `<strong>${letters[idx] || idx + 1}.</strong> <span>${optText}</span>`;
-                btn.onclick = () => {
-                    userAnswers[currentPlayIndex] = idx;
-                    renderQuizQuestion();
-                };
-                container.appendChild(btn);
-            });
-
-            document.getElementById("prevQuizBtn").disabled = currentPlayIndex === 0;
-            const nextBtn = document.getElementById("nextQuizBtn");
-            nextBtn.textContent = currentPlayIndex === activeQuizQuestions.length - 1 ? "Yakunlash ✓" : "Keyingi →";
-        }
-
-        function prevQuizQuestion() {
-            if (currentPlayIndex > 0) {
-                currentPlayIndex--;
-                renderQuizQuestion();
-            }
-        }
-
-        function nextQuizOrFinish() {
-            if (currentPlayIndex < activeQuizQuestions.length - 1) {
-                currentPlayIndex++;
-                renderQuizQuestion();
-            } else {
-                finishQuizSession();
-            }
-        }
-
-        function finishQuizSession() {
-            if (timerInterval) {
-                clearInterval(timerInterval);
-                timerInterval = null;
-            }
-
-            let correctCount = 0;
-            const mistakes = [];
-
-            activeQuizQuestions.forEach((qItem, idx) => {
-                const ans = userAnswers[idx];
-                if (ans === qItem.correct) {
-                    correctCount++;
-                } else {
-                    mistakes.push({
-                        index: idx + 1,
-                        q: qItem.q,
-                        userOpt: ans !== null && qItem.opts[ans] !== undefined ? qItem.opts[ans] : "Belgilanmagan",
-                        correctOpt: qItem.opts[qItem.correct] || ""
-                    });
-                }
-            });
-
-            const total = activeQuizQuestions.length || 1;
-            const pct = Math.round((correctCount / total) * 100);
-
-            document.getElementById("resultPercentCircle").textContent = `${pct}%`;
-            document.getElementById("resultSummaryText").textContent = `${correctCount} / ${activeQuizQuestions.length} to'g'ri javob`;
-
-            const mistakesSection = document.getElementById("mistakesSection");
-            const mistakesList = document.getElementById("mistakesList");
-
-            if (activeQuizMeta && activeQuizMeta.showEndMistakes !== false && mistakes.length > 0) {
-                mistakesSection.classList.remove("hidden");
-                mistakesList.innerHTML = mistakes
-                    .map(
-                        (m) => `
+        list.appendChild(div);
+    });
+}
+
+function submitAnswer() {
+    if (selectedOptionIdx === null) return showToast("Variantlardan birini tanlang!", "error");
+    const item = playQuestions[playIndex];
+    item.userChoice = selectedOptionIdx;
+    item.isRight = item.opts[selectedOptionIdx].isCorrect;
+
+    const correctCount = playQuestions.filter(q => q.isRight === true).length;
+    document.getElementById("correctCounter").textContent = correctCount;
+    saveActivePlayState();
+
+    const allAnswered = playQuestions.every(q => q.userChoice !== null);
+
+    if (allAnswered) {
+        renderPlayQuestion();
+        return;
+    }
+
+    if (!item.isRight && activeTestRaw.showInstantAnswer) {
+        renderPlayQuestion();
+        document.getElementById("nextAfterInstantBtn").classList.remove("hidden");
+        return;
+    }
+
+    goNextPlayQuestion();
+}
+
+function goNextPlayQuestion() {
+    const nextUnanswered = playQuestions.findIndex((q, i) => i > playIndex && q.userChoice === null);
+    if (nextUnanswered !== -1) {
+        playIndex = nextUnanswered;
+    } else {
+        const anyUnanswered = playQuestions.findIndex(q => q.userChoice === null);
+        if (anyUnanswered !== -1) playIndex = anyUnanswered;
+    }
+    saveActivePlayState();
+    renderPlayQuestion();
+}
+
+function finishPlayTest() {
+    if (timerInterval) clearInterval(timerInterval);
+    localStorage.removeItem("testoraquiz_active_play");
+
+    const correctCount = playQuestions.filter(q => q.isRight === true).length;
+    const total = playQuestions.length;
+    const percent = Math.round((correctCount / total) * 100);
+
+    document.getElementById("resultScoreBox").textContent = `${correctCount} / ${total} (${percent}%)`;
+
+    const mistakesDiv = document.getElementById("mistakesContainer");
+    mistakesDiv.innerHTML = "";
+
+    if (activeTestRaw.showEndMistakes) {
+        const mistakes = playQuestions.filter(q => q.isRight !== true);
+        if (mistakes.length > 0) {
+            const t = translations[currentLang];
+            mistakesDiv.innerHTML = `<h4>${t.mistakesHeader}</h4>`;
+            mistakes.forEach(m => {
+                const corrOpt = m.opts.find(o => o.isCorrect);
+                const userOpt = m.userChoice !== null ? m.opts[m.userChoice].text : "—";
+                mistakesDiv.innerHTML += `
                     <div class="mistake-card">
-                        <div style="font-weight: 700; margin-bottom: 6px;">${m.index}. ${m.q}</div>
-                        <div style="color: var(--danger); margin-bottom: 3px;">Sizning javobingiz: ${m.userOpt}</div>
-                        <div style="color: var(--success); font-weight: 700;">To'g'ri javob: ${m.correctOpt}</div>
+                        <div style="font-weight:700; margin-bottom:4px;">${m.q}</div>
+                        <div style="color:var(--danger);">✖ Siz: ${userOpt}</div>
+                        <div style="color:var(--success); font-weight:600;">✔ To‘g‘ri: ${corrOpt.text}</div>
                     </div>
-                `
-                    )
-                    .join("");
-            } else {
-                mistakesSection.classList.add("hidden");
-                mistakesList.innerHTML = "";
-            }
-
-            showScreen("screen-result");
+                `;
+            });
         }
+    }
+    showScreen("screen-result");
+}
 
-        function restartCurrentQuiz() {
-            if (activeQuizMeta) {
-                startQuizSession(activeQuizMeta);
-            } else {
-                goHome();
-            }
-        }
-
-        applyTheme(currentTheme);
-        setLanguage(currentLang);
-        renderMyTestCard();
-        syncMyTestFromServer();
-    </script>
+function restartCurrentTest() {
+    prepareAndLaunchPlay();
+}
+</script>
 </body>
 </html>
