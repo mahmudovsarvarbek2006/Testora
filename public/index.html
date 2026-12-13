@@ -14,6 +14,12 @@
             }
         })();
     </script>
+
+    <!-- KaTeX (LaTeX matematik formulalarni chiroyli chiqarish uchun) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
     <style>
         :root {
             --bg: #f1f5f9;
@@ -151,29 +157,9 @@
         .quiz-opt.opt-correct { border-color: var(--success); background: #dcfce7; color: #14532d; }
         .quiz-opt.opt-wrong { border-color: var(--danger); background: #fee2e2; color: #7f1d1d; }
 
-        /* Chiroyli matematik kasr, daraja va indeks uslublari */
-        .math-frac {
-            display: inline-flex; flex-direction: column; align-items: center;
-            vertical-align: middle; margin: 0 3px; line-height: 1.15; font-size: 0.9em;
-        }
-        .math-num {
-            padding: 0 4px 2px 4px; border-bottom: 1.5px solid currentColor; text-align: center;
-        }
-        .math-den {
-            padding: 2px 4px 0 4px; text-align: center;
-        }
-        .math-sqrt {
-            display: inline-flex; align-items: center; vertical-align: middle; margin: 0 2px;
-        }
-        .math-sqrt-sign {
-            font-size: 1.25em; line-height: 1; margin-right: 1px; font-weight: 400;
-        }
-        .math-sqrt-body {
-            border-top: 1.5px solid currentColor; padding: 1px 4px 0 2px; line-height: 1.2;
-        }
-        sup, sub { font-size: 0.72em; line-height: 0; position: relative; vertical-align: baseline; }
-        sup { top: -0.45em; }
-        sub { bottom: -0.25em; }
+        /* KaTeX formulalar uchun qulay ko'rinish */
+        .katex-display { margin: 8px 0 !important; overflow-x: auto; overflow-y: hidden; }
+        .katex { font-size: 1.05em; }
 
         .stats-bar {
             display: flex; justify-content: space-between; align-items: center; gap: 10px;
@@ -465,138 +451,32 @@ const MAX_QUESTIONS = 300;
 const MAX_USER_TESTS = 2;
 const BRAND_NAME = "Testora Quiz";
 
-// Ichki qavslarni topuvchi yordamchi funksiya: \frac{...}{...}
-function extractBracedGroup(str, startIdx) {
-    if (str[startIdx] !== "{") return null;
-    let depth = 0;
-    for (let i = startIdx; i < str.length; i++) {
-        if (str[i] === "{") depth++;
-        else if (str[i] === "}") {
-            depth--;
-            if (depth === 0) {
-                return { content: str.slice(startIdx + 1, i), nextIdx: i + 1 };
-            }
-        }
+// KaTeX orqali sahifadagi barcha $...$ va $$...$$ formulalarni render qilish
+function renderMath(targetEl) {
+    const root = targetEl || document.body;
+    if (typeof window.renderMathInElement === "function") {
+        window.renderMathInElement(root, {
+            delimiters: [
+                { left: "$$", right: "$$", display: true },
+                { left: "$", right: "$", display: false }
+            ],
+            throwOnError: false,
+            strict: false
+        });
     }
-    return null;
 }
 
-// Matematik formulalarni tashqi kutubxonasiz chiroyli HTML ga o'girish
+// HTML maxsus belgilarini xavfsiz chiqarish (KaTeX matnni o'qishi uchun)
+function escapeHtmlText(str) {
+    if (!str) return "";
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+}
+
 function formatMathHtml(rawStr) {
-    if (!rawStr) return "";
-
-    function convertExpr(expr) {
-        let s = expr;
-
-        // 1. \frac{A}{B} -> ustma-ust kasr
-        let out = "";
-        let i = 0;
-        while (i < s.length) {
-            if (s.slice(i, i + 6) === "\\frac{" || s.slice(i, i + 7) === "\\dfrac{") {
-                const bracePos = s.indexOf("{", i);
-                const num = extractBracedGroup(s, bracePos);
-                if (num) {
-                    const den = extractBracedGroup(s, num.nextIdx);
-                    if (den) {
-                        out += `<span class="math-frac"><span class="math-num">${convertExpr(num.content)}</span><span class="math-den">${convertExpr(den.content)}</span></span>`;
-                        i = den.nextIdx;
-                        continue;
-                    }
-                }
-            }
-            if (s.slice(i, i + 6) === "\\sqrt{") {
-                const body = extractBracedGroup(s, i + 5);
-                if (body) {
-                    out += `<span class="math-sqrt"><span class="math-sqrt-sign">√</span><span class="math-sqrt-body">${convertExpr(body.content)}</span></span>`;
-                    i = body.nextIdx;
-                    continue;
-                }
-            }
-            out += s[i];
-            i++;
-        }
-        s = out;
-
-        // 2. Matematik belgilar va funksiyalar
-        const replacements = [
-            [/\\int\b/g, "∫"],
-            [/\\sum\b/g, "∑"],
-            [/\\prod\b/g, "∏"],
-            [/\\infty\b/g, "∞"],
-            [/\\cdot\b/g, "·"],
-            [/\\times\b/g, "×"],
-            [/\\pm\b/g, "±"],
-            [/\\mp\b/g, "∓"],
-            [/\\neq\b/g, "≠"],
-            [/\\le\b/g, "≤"],
-            [/\\ge\b/g, "≥"],
-            [/\\approx\b/g, "≈"],
-            [/\\equiv\b/g, "≡"],
-            [/\\to\b/g, "→"],
-            [/\\in\b/g, "∈"],
-            [/\\notin\b/g, "∉"],
-            [/\\cup\b/g, "∪"],
-            [/\\cap\b/g, "∩"],
-            [/\\emptyset\b/g, "∅"],
-            [/\\forall\b/g, "∀"],
-            [/\\exists\b/g, "∃"],
-            [/\\pi\b/g, "π"],
-            [/\\alpha\b/g, "α"],
-            [/\\beta\b/g, "β"],
-            [/\\gamma\b/g, "γ"],
-            [/\\delta\b/g, "δ"],
-            [/\\varepsilon\b/g, "ε"],
-            [/\\varphi\b/g, "φ"],
-            [/\\theta\b/g, "θ"],
-            [/\\lambda\b/g, "λ"],
-            [/\\mu\b/g, "μ"],
-            [/\\omega\b/g, "ω"],
-            [/\\mathbb\{R\}/g, "ℝ"],
-            [/\\mathbb\{N\}/g, "ℕ"],
-            [/\\text\{tg\}/g, "tg"],
-            [/\\text\{ctg\}/g, "ctg"],
-            [/\\text\{arctg\}/g, "arctg"],
-            [/\\text\{arcctg\}/g, "arcctg"],
-            [/\\arcsin\b/g, "arcsin"],
-            [/\\arccos\b/g, "arccos"],
-            [/\\sin\b/g, "sin"],
-            [/\\cos\b/g, "cos"],
-            [/\\ln\b/g, "ln"],
-            [/\\log\b/g, "log"],
-            [/\\lim\b/g, "lim"],
-            [/\\,/g, " "],
-            [/\\;/g, " "],
-            [/\\!/g, ""],
-            [/\\left\(/g, "("],
-            [/\\right\)/g, ")"],
-            [/\\left\[/g, "["],
-            [/\\right\]/g, "]"],
-            [/\\left\\\|/g, "|"],
-            [/\\right\\\|/g, "|"],
-            [/\\left\|/g, "|"],
-            [/\\right\|/g, "|"],
-            [/\\left\{/g, "{"],
-            [/\\right\}/g, "}"]
-        ];
-
-        for (const [pattern, val] of replacements) {
-            s = s.replace(pattern, val);
-        }
-
-        // 3. Darajalar ^{...} yoki ^x va pastki indekslar _{...} yoki _x
-        s = s.replace(/\^\{([^{}]+)\}/g, "<sup>$1</sup>");
-        s = s.replace(/\^([A-Za-z0-9])/g, "<sup>$1</sup>");
-        s = s.replace(/_\{([^{}]+)\}/g, "<sub>$1</sub>");
-        s = s.replace(/_([A-Za-z0-9])/g, "<sub>$1</sub>");
-
-        return s;
-    }
-
-    // $ ... $ bloklarini ajratib olib formatlash
-    return rawStr.replace(/\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g, function(_, blockLatex, inlineLatex) {
-        const inner = (blockLatex || inlineLatex || "").trim();
-        return convertExpr(inner);
-    });
+    return escapeHtmlText(rawStr);
 }
 
 const translations = {
@@ -831,13 +711,15 @@ function showScreen(id) {
         clearInterval(timerInterval);
     }
     document.querySelectorAll(".card").forEach(c => c.classList.add("hidden"));
-    document.getElementById(id).classList.remove("hidden");
+    const target = document.getElementById(id);
+    target.classList.remove("hidden");
     document.getElementById("homeBtn").classList.toggle("hidden", id === "screen-home");
     document.getElementById("homeControls").classList.toggle("hidden", id !== "screen-home");
     if (id === "screen-start") {
         const codeInput = document.getElementById("inputTestCode");
         if (codeInput) setTimeout(() => codeInput.focus(), 50);
     }
+    renderMath(target);
 }
 
 async function confirmGoHome() {
@@ -1005,6 +887,8 @@ function syncMyTestFromServer() {
             localStorage.removeItem("testoraquiz_draft_editor");
         }
     }
+
+    window.addEventListener("load", () => renderMath(document.body));
 })();
 
 function renderMyTestCard() {
@@ -1031,7 +915,7 @@ function renderMyTestCard() {
 
     const cardsHtml = tests.map(test => `
         <div class="my-test-box">
-            <div style="font-size:17px; font-weight:800; margin-bottom:8px;">${test.title}</div>
+            <div style="font-size:17px; font-weight:800; margin-bottom:8px;">${escapeHtmlText(test.title)}</div>
             <div class="my-test-meta">
                 <span>🔑 Kod: <strong>${test.code}</strong></span>
                 <span>•</span>
@@ -1052,6 +936,7 @@ function renderMyTestCard() {
             ${cardsHtml}
         </div>
     `;
+    renderMath(container);
 }
 
 async function deleteMyTest(code) {
@@ -1581,6 +1466,8 @@ function renderPlayQuestion() {
         }
         list.appendChild(div);
     });
+
+    renderMath(document.getElementById("screen-play"));
 }
 
 function submitAnswer() {
@@ -1653,6 +1540,7 @@ function finishPlayTest() {
         }
     }
     showScreen("screen-result");
+    renderMath(document.getElementById("screen-result"));
 }
 
 function restartCurrentTest() {
