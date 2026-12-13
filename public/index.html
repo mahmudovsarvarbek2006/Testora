@@ -14,6 +14,12 @@
             }
         })();
     </script>
+
+    <!-- KaTeX (Matematik formulalarni Word'dagidek chiroyli ko'rsatish uchun) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
     <style>
         :root {
             --bg: #f1f5f9;
@@ -144,11 +150,13 @@
         .quiz-opt {
             padding: 13px 15px; border: 1.5px solid var(--border); border-radius: 12px;
             margin-bottom: 10px; cursor: pointer; font-weight: 600; transition: 0.15s; background: var(--card-sub);
+            line-height: 1.65;
         }
         .quiz-opt:hover { border-color: #93c5fd; }
         .quiz-opt.selected { border-color: var(--primary); background: #eff6ff; color: var(--primary); }
         .quiz-opt.opt-correct { border-color: var(--success); background: #dcfce7; color: #14532d; }
         .quiz-opt.opt-wrong { border-color: var(--danger); background: #fee2e2; color: #7f1d1d; }
+        .katex { font-size: 1.12em !important; }
         .stats-bar {
             display: flex; justify-content: space-between; align-items: center; gap: 10px;
             background: var(--card-sub); border: 1px solid var(--border);
@@ -157,6 +165,7 @@
         .mistake-card {
             border-left: 4px solid var(--danger); background: var(--card-sub);
             padding: 12px 14px; border-radius: 9px; margin-bottom: 10px; font-size: 14px;
+            line-height: 1.6;
         }
 
         .toast-container {
@@ -415,7 +424,7 @@
 
         <div id="playNav" class="nav-grid"></div>
 
-        <div id="playQuestionText" style="font-size:16px; font-weight:700; margin-bottom:14px; line-height:1.5;"></div>
+        <div id="playQuestionText" style="font-size:16px; font-weight:700; margin-bottom:14px; line-height:1.65;"></div>
         <div id="playOptionsList"></div>
 
         <button id="confirmAnswerBtn" class="btn btn-primary" style="margin-top:10px;" onclick="submitAnswer()" data-t="confirmBtn">Belgilash</button>
@@ -437,6 +446,22 @@
 const MAX_QUESTIONS = 300;
 const MAX_USER_TESTS = 2;
 const BRAND_NAME = "Testora Quiz";
+
+// Matematik formulalarni ($ ... $ ichidagi LaTeX'ni) chiroyli render qilish funksiyasi
+function renderMath(element) {
+    if (!element) return;
+    if (typeof renderMathInElement === "function") {
+        renderMathInElement(element, {
+            delimiters: [
+                { left: "$$", right: "$$", display: true },
+                { left: "$", right: "$", display: false }
+            ],
+            throwOnError: false
+        });
+    } else {
+        setTimeout(() => renderMath(element), 150);
+    }
+}
 
 const translations = {
     uz: {
@@ -1386,7 +1411,8 @@ function renderPlayNav() {
 function renderPlayQuestion() {
     renderPlayNav();
     const item = playQuestions[playIndex];
-    document.getElementById("playQuestionText").textContent = `${playIndex + 1}. ${item.q}`;
+    const qTextEl = document.getElementById("playQuestionText");
+    qTextEl.textContent = `${playIndex + 1}. ${item.q}`;
     const list = document.getElementById("playOptionsList");
     list.innerHTML = "";
     selectedOptionIdx = null;
@@ -1419,6 +1445,10 @@ function renderPlayQuestion() {
         }
         list.appendChild(div);
     });
+
+    // KaTeX orqali savol va variantlardagi formulalarni Word'dagidek chiroyli ko'rsatish
+    renderMath(qTextEl);
+    renderMath(list);
 }
 
 function submitAnswer() {
@@ -1488,6 +1518,7 @@ function finishPlayTest() {
                     </div>
                 `;
             });
+            renderMath(mistakesDiv);
         }
     }
     showScreen("screen-result");
