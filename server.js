@@ -15,6 +15,28 @@ const BRAND_NAME = "Testora Quiz";
 const MAX_QUESTIONS = 300;
 const AUTO_DELETE_DAYS = 30;
 
+// Tezkor xotira keshi (10 daqiqa saqlaydi)
+const quizCache = new Map();
+const CACHE_TTL_MS = 10 * 60 * 1000;
+
+function getCachedQuiz(code) {
+  const entry = quizCache.get(code);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    quizCache.delete(code);
+    return null;
+  }
+  return entry.data;
+}
+
+function setCachedQuiz(code, data) {
+  if (quizCache.size > 200) {
+    const firstKey = quizCache.keys().next().value;
+    quizCache.delete(firstKey);
+  }
+  quizCache.set(code, { data, expiresAt: Date.now() + CACHE_TTL_MS });
+}
+
 function uzTime() {
   return new Date().toLocaleTimeString("uz-UZ", {
     timeZone: "Asia/Tashkent",
@@ -37,7 +59,7 @@ const upload = multer({
 
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, "public"), { maxAge: "1h" }));
 
 let mongoose = null;
 let QuizModel = null;
@@ -77,13 +99,14 @@ async function initDatabase() {
   try {
     mongoose = require("mongoose");
     await mongoose.connect(MONGODB_URI, {
-      serverSelectionTimeoutMS: 8000
+      serverSelectionTimeoutMS: 8000,
+      maxPoolSize: 10
     });
 
     const quizSchema = new mongoose.Schema(
       {
-        code: { type: String, required: true, unique: true },
-        ownerId: { type: String, default: "local_guest" },
+        code: { type: String, required: true, unique: true, index: true },
+        ownerId: { type: String, default: "local_guest", index: true },
         title: { type: String, required: true },
         description: { type: String, default: "" },
         solveCount: { type: Number, default: 10 },
@@ -151,17 +174,9 @@ function parseQuestionsFromText(text) {
 
     if (qMatch && !optMatch) {
       if (current && current.opts.length >= 2) {
-        questions.push({
-          q: current.q,
-          opts: current.opts,
-          correct: current.correct
-        });
+        questions.push({ q: current.q, opts: current.opts, correct: current.correct });
       }
-      current = {
-        q: qMatch[1].trim(),
-        opts: [],
-        correct: 0
-      };
+      current = { q: qMatch[1].trim(), opts: [], correct: 0 };
     } else if (optMatch && current) {
       const hasPrefixMark = Boolean(optMatch[1]);
       let optText = optMatch[2].trim();
@@ -181,20 +196,12 @@ function parseQuestionsFromText(text) {
         if (idx >= 0) current.correct = idx;
       }
     } else if (!current && line.length > 3) {
-      current = {
-        q: line,
-        opts: [],
-        correct: 0
-      };
+      current = { q: line, opts: [], correct: 0 };
     }
   }
 
   if (current && current.opts.length >= 2) {
-    questions.push({
-      q: current.q,
-      opts: current.opts,
-      correct: current.correct
-    });
+    questions.push({ q: current.q, opts: current.opts, correct: current.correct });
   }
 
   return questions;
@@ -244,9 +251,7 @@ async function telegramRequest(method, payload) {
 
 async function sendTestCodeNotification(ownerId, quiz) {
   const numericChatId = String(ownerId || "").trim();
-  if (!/^\d+$/.test(numericChatId) || !BOT_TOKEN) {
-    return false;
-  }
+  if (!/^\d+$/.test(numericChatId) || !BOT_TOKEN) return false;
 
   const messageText = [
     `✅ ${BRAND_NAME} — Yangi test jamlanmasi tayyor!`,
@@ -271,6 +276,7 @@ app.get("/api/health", (req, res) => {
     ok: true,
     success: true,
     timeUz: uzTime(),
+    cachedQuizzes: quizCache.size,
     database: useMongo ? "mongodb" : "database.json"
   });
 });
@@ -329,7 +335,7 @@ app.post("/api/save-test", async (req, res) => {
       return res.status(400).json({
         ok: false,
         success: false,
-        message: `Maksimal savollar soni ${MAX_QUESTIONS} ta! Sizda ${cleanQuestions.length} ta savol kiritilgan.`
+        message: `Maksimal savollar soni ${MAX_QUESTIONS} ta!`
       });
     }
 
@@ -341,7 +347,7 @@ app.post("/api/save-test", async (req, res) => {
     if (code.length !== 6) {
       code = generateQuizCode();
       if (useMongo && QuizModel) {
-        while (await QuizModel.findOne({ code })) {
+        while (await QuizModel.findOne({ code }).lean()) {
           code = generateQuizCode();
         }
       } else {
@@ -387,6 +393,9 @@ app.post("/api/save-test", async (req, res) => {
       saveLocalDb(localDb);
     }
 
+    // Yangilangan testni keshga yozamiz
+    setCachedQuiz(savedRecord.code, savedRecord);
+
     const sentToBot = await sendTestCodeNotification(cleanOwner, savedRecord);
     logUz(`Test saqlandi | Kod: ${savedRecord.code} | Nomi: ${savedRecord.title}`);
 
@@ -411,15 +420,21 @@ app.get("/api/test/:code", async (req, res) => {
       return res.status(400).json({ ok: false, success: false, message: "Test kodi kiritilmagan." });
     }
 
+    // 1. Avval operativ xotira keshidan tekshiramiz (bazaga yuk tushirmaydi)
+    const cached = getCachedQuiz(code);
+    if (cached) {
+      logUz(`Test ochildi (Kesh) | Kod: ${cached.code} | Nomi: ${cached.title}`);
+      return res.json({ ok: true, success: true, quiz: cached, test: cached });
+    }
+
+    // 2. Keshda bo'lmasa MongoDB dan olamiz
     if (useMongo && QuizModel) {
-      const quiz = await QuizModel.findOneAndUpdate(
-        { code },
-        { $set: { lastActiveAt: new Date() } },
-        { new: true }
-      ).lean();
+      const quiz = await QuizModel.findOne({ code }).lean();
       if (!quiz) {
         return res.status(404).json({ ok: false, success: false, message: "Bunday kodli test topilmadi." });
       }
+      setCachedQuiz(code, quiz);
+      QuizModel.updateOne({ code }, { $set: { lastActiveAt: new Date() } }).catch(() => {});
       logUz(`Test ochildi | Kod: ${quiz.code} | Nomi: ${quiz.title}`);
       return res.json({ ok: true, success: true, quiz, test: quiz });
     }
@@ -428,6 +443,7 @@ app.get("/api/test/:code", async (req, res) => {
     if (!quiz) {
       return res.status(404).json({ ok: false, success: false, message: "Bunday kodli test topilmadi." });
     }
+    setCachedQuiz(code, quiz);
     logUz(`Test ochildi | Kod: ${quiz.code} | Nomi: ${quiz.title}`);
     return res.json({ ok: true, success: true, quiz, test: quiz });
   } catch (err) {
@@ -443,6 +459,7 @@ app.delete("/api/test/:code", async (req, res) => {
       return res.status(400).json({ ok: false, success: false, message: "Test kodi kiritilmagan." });
     }
 
+    quizCache.delete(code);
     if (useMongo && QuizModel) {
       await QuizModel.deleteOne({ code });
     }
@@ -549,12 +566,8 @@ function getStartKeyboard(lang = "uz", userId = "") {
 
   return {
     inline_keyboard: [
-      [
-        { text: t.openApp, web_app: { url: webAppUrl } }
-      ],
-      [
-        { text: t.openBrowser, url: browserUrl }
-      ],
+      [{ text: t.openApp, web_app: { url: webAppUrl } }],
+      [{ text: t.openBrowser, url: browserUrl }],
       [
         { text: "🇺🇿 O'Z", callback_data: "lang_uz" },
         { text: "🇷🇺 RU", callback_data: "lang_ru" },
@@ -564,54 +577,51 @@ function getStartKeyboard(lang = "uz", userId = "") {
   };
 }
 
-app.post("/webhook", async (req, res) => {
-  try {
-    const update = req.body;
+app.post("/webhook", (req, res) => {
+  // Telegram'ga darhol 200 qaytaramiz, shunda javob kechikmaydi
+  res.sendStatus(200);
 
-    if (update.message && update.message.text) {
-      const chatId = update.message.chat.id;
-      const fromId = update.message.from?.id || chatId;
-      const text = update.message.text.trim();
+  const update = req.body;
+  if (!update) return;
 
-      if (text === "/start") {
-        logUz("Botga /start yuborildi");
-        await telegramRequest("sendMessage", {
-          chat_id: chatId,
-          text: botTexts.uz.welcome,
-          reply_markup: getStartKeyboard("uz", fromId)
-        });
-      }
+  if (update.message && update.message.text) {
+    const chatId = update.message.chat.id;
+    const fromId = update.message.from?.id || chatId;
+    const text = update.message.text.trim();
+
+    if (text === "/start") {
+      logUz("Botga /start yuborildi");
+      telegramRequest("sendMessage", {
+        chat_id: chatId,
+        text: botTexts.uz.welcome,
+        reply_markup: getStartKeyboard("uz", fromId)
+      }).catch(() => {});
     }
+  }
 
-    if (update.callback_query) {
-      const cb = update.callback_query;
-      const data = cb.data || "";
-      const chatId = cb.message?.chat?.id;
-      const messageId = cb.message?.message_id;
-      const fromId = cb.from?.id || chatId;
+  if (update.callback_query) {
+    const cb = update.callback_query;
+    const data = cb.data || "";
+    const chatId = cb.message?.chat?.id;
+    const messageId = cb.message?.message_id;
+    const fromId = cb.from?.id || chatId;
 
-      if (data.startsWith("lang_") && chatId && messageId) {
-        const lang = data.replace("lang_", "");
-        const t = botTexts[lang] || botTexts.uz;
+    if (data.startsWith("lang_") && chatId && messageId) {
+      const lang = data.replace("lang_", "");
+      const t = botTexts[lang] || botTexts.uz;
 
-        await telegramRequest("editMessageText", {
-          chat_id: chatId,
-          message_id: messageId,
-          text: t.welcome,
-          reply_markup: getStartKeyboard(lang, fromId)
-        });
+      telegramRequest("editMessageText", {
+        chat_id: chatId,
+        message_id: messageId,
+        text: t.welcome,
+        reply_markup: getStartKeyboard(lang, fromId)
+      }).catch(() => {});
 
-        await telegramRequest("answerCallbackQuery", {
-          callback_query_id: cb.id,
-          text: t.langChanged
-        });
-      }
+      telegramRequest("answerCallbackQuery", {
+        callback_query_id: cb.id,
+        text: t.langChanged
+      }).catch(() => {});
     }
-
-    res.sendStatus(200);
-  } catch (err) {
-    console.error(`[${uzTime()}] Webhook xatosi:`, err.message);
-    res.sendStatus(200);
   }
 });
 
